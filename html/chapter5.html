@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="./">
+    <title>第 5 章 场景、传感器与数据管线：以视觉为中心</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/highlight.css">
+    <script src="assets/script.js" defer></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: false,
+                packages: {'[+]': ['noerrors', 'ams']}
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {
+                load: ['[tex]/noerrors', '[tex]/ams']
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>目录</h3>
+                <button id="sidebar-toggle" class="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="sidebar-search-input" placeholder="搜索..." autocomplete="off">
+            </div>
+            <div id="tree-container">
+                <ul class="nav-list"><li class=""><a href="index.html">自动驾驶与具身智能仿真器教程（Markdown 版）</a></li><li class=""><a href="chapter1.html">第 1 章 导论与整体结构</a></li><li class=""><a href="chapter2.html">第 2 章 自动驾驶与具身智能仿真的发展脉络与世代划分</a></li><li class=""><a href="chapter3.html">第 3 章 连续世界与动力学建模基础</a></li><li class=""><a href="chapter4.html">第 4 章 多体系统、混沌与统计化仿真思想</a></li><li class="active"><a href="chapter5.html">第 5 章 场景、传感器与数据管线：以视觉为中心</a></li><li class=""><a href="chapter6.html">第 6 章：从 CARLA 出发的城市级仿真器设计</a></li><li class=""><a href="chapter7.html">第 7 章 多仿真器时代：从游戏引擎到数据回放与通用物理引擎</a></li><li class=""><a href="chapter8.html">[第 8 章 神经渲染仿真：从 NeRF 到混合管线](chapter8.md)</a></li><li class=""><a href="CLAUDE.html">Untitled</a></li></ul>
+            </div>
+        </nav>
+        
+        <main class="content">
+            <article>
+                <h1 id="5">第 5 章 场景、传感器与数据管线：以视觉为中心</h1>
+<h2 id="51">5.1 开篇导读</h2>
+<p>在动力学仿真解决了“世界如何随时间演化”的问题后，本章将核心转向<strong>“智能体如何感知世界”</strong>。对于人类驾驶员和现代端到端神经网络而言，光子（Pixels）是获取信息的首要（往往是唯一）媒介。</p>
+<p>不同于传统的机器人仿真仅关注激光雷达（LiDAR）的点云碰撞，面向具身智能的仿真器必须是一个<strong>高保真的光学校准器</strong>。我们需要解决三个层面的问题：</p>
+<ol>
+<li><strong>几何层</strong>：世界是如何构成的？（地图与场景图）</li>
+<li><strong>光学层</strong>：世界是如何被看见的？（渲染方程与相机模型）</li>
+<li><strong>数据层</strong>：如何将上述信息打包成模型可吃的 $(Image, Language, Action)$ 三元组？</li>
+</ol>
+<p><strong>核心观点</strong>：在仿真中，我们不仅要生成“图像”，更要生成<strong>完美的真值（Ground Truth）</strong>。这包括深度图、语义分割、实例掩码、光流以及 3D 边界框。这些“上帝视角”的数据是训练强监督辅助任务（Auxiliary Tasks）的关键。</p>
+<hr />
+<h2 id="52">5.2 场景图与地图：从几何到语义拓扑</h2>
+<p>仿真器中的“世界”是分层的。对于 GPU 而言，它是数百万个三角面片；但对于自动驾驶的逻辑层，它是高度结构化的<strong>语义拓扑图</strong>。</p>
+<h3 id="521-opendrive">5.2.1 车道级地图与 OpenDRIVE 标准</h3>
+<p>现代自动驾驶仿真（如 CARLA, LGSVL）通常采用 OpenDRIVE 格式来描述路网。理解其层级结构至关重要：</p>
+<ul>
+<li><strong>Reference Line (参考线)</strong>：道路的几何骨架，通常由三次多项式或样条曲线（Splines）描述</li>
+<li><strong>Lane Section (车道段)</strong>：沿参考线切分，每一段内车道数量恒定。</li>
+<li><strong>Lane (车道)</strong>：具有 ID、类型（Driving, Sidewalk, Shoulder）和属性（宽度、材质、限速）。</li>
+</ul>
+<p><strong>拓扑连接 (Connectivity)</strong> 是模拟交通流的核心：</p>
+<div class="codehilite"><pre><span></span><code>        [ Road 1 ]                 [ Junction ]                 [ Road 2 ]
+
+      Lane 1 (Left)  ----&gt;  Conn_1 (via Junction 42)  ----&gt;  Lane 1 (Merge)
+           |                           /
+      (Lane Change)                   /
+           v                         /
+      Lane 2 (Right) ----&gt;  Conn_2 (via Junction 42)  ----&gt;  Lane 2 (Straight)
+</code></pre></div>
+
+<ul>
+<li><strong>前驱与后继 (Predecessor &amp; Successor)</strong>：定义了合法的行驶流向。</li>
+<li><strong>邻居 (Neighbors)</strong>：定义了变道（Lane Change）的可能性。</li>
+</ul>
+<p><strong>Rule-of-Thumb</strong>：在程序化生成城市（Procedural Generation）时，<strong>必须保证拓扑闭环</strong>。一个死胡同或断裂的拓扑会导致 Traffic Manager 中的背景车辆无限堆积，最终导致真卡死。</p>
+<h3 id="522-scene-graph">5.2.2 场景图 (Scene Graph) 与语义关联</h3>
+<p>对于 VLA 模型，理解物体间的关系比物体位置更重要。场景图将非结构化的 3D 世界转化为结构化知识：</p>
+<ul>
+<li><strong>节点 (Nodes)</strong>：对象（Car_01, Pedestrian_05, TrafficLight_B）。</li>
+<li><strong>边 (Edges)</strong>：空间或逻辑关系（<code>CloseTo</code>, <code>Facing</code>, <code>Controlling</code>）。</li>
+</ul>
+<p><strong>关键设计</strong>：红绿灯与车道的关联。
+在 Mesh 层面，红绿灯只是悬在空中的几个发光球体。但在逻辑层面，仿真器必须维护一张查找表：
+<code>TrafficLight_ID_12</code> $\rightarrow$ <code>Controls</code> $\rightarrow$ <code>Lane_ID_4, Lane_ID_5</code>。
+当红绿灯变红时，处于这两条车道上的 NPC（非玩家角色）车辆必须收到停止指令。如果缺失这一关联，仿真中的交通就会陷入混乱。</p>
+<hr />
+<h2 id="53">5.3 相机模型：从光子到像素的数学</h2>
+<p>视觉仿真的核心是将 3D 场景投影到 2D 平面。为了支持 Sim2Real，我们必须精确模拟物理相机的特性。</p>
+<h3 id="531">5.3.1 针孔相机与投影矩阵</h3>
+<p>标准的针孔模型将 3D 相机坐标系下的点 $\mathbf{P}_c = [X_c, Y_c, Z_c]^T$ 映射到像素平面 $(u, v)$。</p>
+<p>$$ s \begin{bmatrix} u \\ v \\ 1 \end{bmatrix} = \mathbf{K} \cdot \mathbf{P}_c = \begin{bmatrix} f_x &amp; s &amp; c_x \\ 0 &amp; f_y &amp; c_y \\ 0 &amp; 0 &amp; 1 \end{bmatrix} \begin{bmatrix} X_c \\ Y_c \\ Z_c \end{bmatrix} $$</p>
+<ul>
+<li><strong>$f_x, f_y$ (焦距)</strong>：以像素为单位。$f = Width / (2 \tan(FOV/2))$。</li>
+<li><strong>$c_x, c_y$ (光心)</strong>：通常为图像中心 $(W/2, H/2)$，但真实传感器往往有偏差。</li>
+<li><strong>$s$ (倾斜因子)</strong>：通常为 0，除非像素不是矩形。</li>
+</ul>
+<p><strong>坐标系陷阱</strong>：
+这是仿真中最容易出错的地方。</p>
+<ul>
+<li><strong>世界坐标系 (World)</strong>：通常 Z-up (CARLA/ROS) 或 Y-up (Unity)。</li>
+<li><strong>相机坐标系 (Camera)</strong>：标准 CV 定义是 <strong>X-Right, Y-Down, Z-Forward</strong>。</li>
+<li><strong>变换矩阵 $\mathbf{T}_{w2c}$</strong>：包含旋转 $\mathbf{R}$ 和平移 $\mathbf{t}$。
+$$ \mathbf{P}_c = \mathbf{R} (\mathbf{P}_w - \mathbf{C}_{world}) $$
+其中 $\mathbf{C}_{world}$ 是相机在世界中的位置。注意这里的 $\mathbf{R}$ 是将世界基向量投影到相机基向量的矩阵。</li>
+</ul>
+<h3 id="532-distortion">5.3.2 畸变 (Distortion) 与鱼眼</h3>
+<p>真实车载相机（特别是环视鱼眼）不是针孔。仿真器必须支持非线性投影。
+常用的 <strong>Brown-Conrady 模型</strong>：
+$$
+\begin{aligned}
+x' &amp;= x/z, \quad y' = y/z, \quad r^2 = x'^2 + y'^2 \\
+x_{dist} &amp;= x' (1 + k_1 r^2 + k_2 r^4 + k_3 r^6) + [2p_1 x'y' + p_2(r^2 + 2x'^2)] \\
+y_{dist} &amp;= y' (1 + k_1 r^2 + k_2 r^4 + k_3 r^6) + [p_1(r^2 + 2y'^2) + 2p_2 x'y']
+\end{aligned}
+$$
+<strong>仿真实现</strong>：</p>
+<ol>
+<li><strong>后处理法 (Post-processing)</strong>：先渲染大 FOV 的理想针孔图像，再用畸变映射表（Lookup Table）扭曲图像。优点是快，缺点是边缘分辨率损失。</li>
+<li><strong>光线投射法 (Ray Casting)</strong>：在 Fragment Shader 中，根据畸变模型计算每个像素对应的光线方向 $\vec{d}$，直接进行 Trace。这是生成高质量鱼眼图的标准做法。</li>
+</ol>
+<h3 id="533-rolling-shutter">5.3.3 卷帘快门 (Rolling Shutter) 效应</h3>
+<p>大多数车载 CMOS 是逐行曝光的。高速运动时，图像上方和下方的时间戳不一致，导致垂直物体倾斜。</p>
+<ul>
+<li><strong>高保真仿真</strong>：需要在渲染每一行像素时，微调相机位姿 $\mathbf{P}_t$。</li>
+<li>这对于视觉里程计（VO/VIO）算法的鲁棒性训练至关重要。</li>
+</ul>
+<hr />
+<h2 id="54-pbr">5.4 光照、材质与天气：PBR 的必要性</h2>
+<p>为了缩短 Domain Gap，现代仿真器普遍采用 <strong>PBR (Physically Based Rendering)</strong>。</p>
+<h3 id="541-pbr">5.4.1 PBR 核心属性</h3>
+<p>不像旧游戏引擎使用简单的 Phong 模型，PBR 基于微表面理论：</p>
+<ul>
+<li><strong>Albedo (反照率)</strong>：非金属表面的漫反射颜色。</li>
+<li><strong>Roughness (粗糙度)</strong>：决定高光的扩散程度。湿滑路面 Roughness $\to$ 0，干燥沥青 $\to$ 1。</li>
+<li><strong>Metallic (金属度)</strong>：决定物体是电介质（塑料/路面）还是导体（车漆/金属）。</li>
+<li><strong>Normal Map (法线贴图)</strong>：低面数模型模拟高细节凹凸的关键。</li>
+</ul>
+<p><strong>Rule-of-Thumb</strong>：训练视觉模型时，<strong>Roughness 和 Metallic 的随机化比 Albedo 的随机化更重要</strong>。因为神经网络倾向于依赖纹理，而强烈的镜面反射（Specular Highlight）往往会导致网络将路面误判为障碍物或天空。</p>
+<h3 id="542">5.4.2 传感器噪声建模</h3>
+<p>完美的渲染图是有害的。我们需要注入物理噪声：</p>
+<ol>
+<li><strong>Shot Noise (泊松噪声)</strong>：光子到达的量子不确定性，暗光下尤甚。</li>
+<li><strong>Read Noise (读出噪声)</strong>：电子电路底噪。</li>
+<li><strong>Motion Blur (运动模糊)</strong>：积分时间内物体移动。仿真器通过 Accumulation Buffer 或 Velocity Buffer 实现。</li>
+<li><strong>Auto-Exposure (自动曝光)</strong>：模拟相机的 AGC 曲线。从隧道驶出时，画面应先过曝白屏，再缓慢恢复。</li>
+</ol>
+<hr />
+<h2 id="55">5.5 场景表征：从显式几何到神经场</h2>
+<h3 id="551-explicit-mesh-voxel">5.5.1 显式表征 (Explicit): Mesh &amp; Voxel</h3>
+<ul>
+<li><strong>Triangle Mesh</strong>：渲染引擎的原生语言。优点是利用 GPU 管线，缺点是拓扑改变难（如车祸形变）。</li>
+<li><strong>Occupancy Grid / Voxel</strong>：将空间离散化。常于 BEV（鸟瞰图）感知的真值生成。</li>
+</ul>
+<h3 id="552-implicit-nerf-3dgs">5.5.2 隐式表征 (Implicit): NeRF &amp; 3DGS</h3>
+<p>随着 NerfStudio 等工具的普及，第 8、9 章将详细讨论这类表征。但在数据管线中，它们的角色是 <strong>Background Asset</strong>。</p>
+<ul>
+<li><strong>Mesh 资产</strong>：前景车辆、行人（易于控制、动画化）。</li>
+<li><strong>NeRF/3DGS 资产</strong>：复杂的背景建筑、树木（提供照片级真实感）。</li>
+<li><strong>混合渲染</strong>：仿真器需要将 Mesh 渲染的 Depth/Color 与 NeRF 渲染的结果进行合成（Compositing），处理遮挡关系（Z-test）。</li>
+</ul>
+<hr />
+<h2 id="56-domain-randomization-dr">5.6 数据生成管线：Domain Randomization (DR)</h2>
+<p>对于端到端模型，数据生成的策略决定了模型的上限。</p>
+<h3 id="561-dr-vs-dr">5.6.1 被动 DR vs. 主动 DR</h3>
+<ul>
+<li><strong>被动 DR (Passive DR)</strong>：在每一集（Episode）开始时，从预定义分布中采样参数。<ul>
+<li><em>Visual</em>: 太阳角度、云层厚度、雾浓度、路面湿度。</li>
+<li><em>Geometric</em>: 相机安装位置抖动 ($\pm 5cm, \pm 2^{\circ}$)。</li>
+</ul>
+</li>
+<li><strong>主动 DR (Active DR / ADR)</strong>：根据当前模型的表现动态调整难度。<ul>
+<li>如果模型在“雨天”表现好，就减少雨天采样，增加“雪天”或“逆光”场景。</li>
+</ul>
+</li>
+</ul>
+<h3 id="562-procedural-content-generation-pcg">5.6.2 过程化生成 (Procedural Content Generation, PCG)</h3>
+<p>为了解决长尾问题，不能只依赖手绘地图。</p>
+<ul>
+<li><strong>基于规则的生成</strong>：L-System 或波函数坍缩（Wave Function Collapse）算法生成无限的路网。</li>
+<li><strong>场景图重组</strong>：在同一条道路几何上，通过替换纹理、路牌和路边建筑，生成“不同城市”的风格。</li>
+</ul>
+<h3 id="563-adversarial-generation">5.6.3 攻击性场景生成 (Adversarial Generation)</h3>
+<p>利用贝叶斯优化或强化学习，寻找让被测模型失效的场景参数组合（例如：特定角度的阳光 + 白色卡车）。</p>
+<hr />
+<h2 id="57-vla">5.7 面向 VLA 的数据对齐与标注</h2>
+<p>VLA 模型（如 RT-2, GPT-4V 驱动的机器人）需要 <strong>$(Image, Language, Action)$</strong> 的精确对齐。</p>
+<h3 id="571">5.7.1 自动语言标注系统</h3>
+<p>仿真器的优势在于我们可以编写脚本自动生成语言描（Captioning），而不是依赖人工。</p>
+<ul>
+<li><strong>模板法</strong>：<ul>
+<li>检测到 <code>Ego_Vehicle</code> 接近 <code>Intersection</code> 且 <code>Light_State == Red</code>。</li>
+<li>生成指令："Stop at the red light." (在红灯前停车)</li>
+<li>生成解释："I am stopping because the traffic light is red." (我正在停车，因为红灯亮了)</li>
+</ul>
+</li>
+<li><strong>大模型增强</strong>：<ul>
+<li>将仿真器内部的 Scene Graph json 喂给 LLM，让 LLM 生成多样化的自然语言指令。</li>
+</ul>
+</li>
+</ul>
+<h3 id="572">5.7.2 时间同步与动作空间</h3>
+<ul>
+<li>
+<p><strong>Hard Synchronization</strong>：
+    仿真器必须运行在 <strong>同步模式</strong>。</p>
+<ol>
+<li><code>Physics.tick()</code></li>
+<li>等待所有传感器渲染完成 (<code>Camera.listen()</code>, <code>Lidar.listen()</code>)。</li>
+<li>记录当前帧数据。</li>
+<li>重复。
+*   <em>注意</em>：仅仅依靠系统时间戳（Wall-clock time）是错误的，必须使用仿真逻辑时间（Simulation time）。
+*   <strong>动作对齐</strong>：
+*   图像 $I_t$ 对应的是 $t$ 时刻的观测。
+*   动作 $A_t$ 是模型在看到 $I_t$ 后做出的策，它将在 $t \to t+1$ 期间生效。
+*   在记录 Log 时，要明确动作是 <strong>State-Action 对</strong> 还是 <strong>Observation-Action 对</strong>。</li>
+</ol>
+</li>
+</ul>
+<hr />
+<h2 id="58">5.8 本章小结</h2>
+<ol>
+<li><strong>分层世界观</strong>：视觉渲染看 Mesh/Texture，逻辑规划看 Lane Topology，VLA 推理看 Scene Graph。</li>
+<li><strong>相机即数学</strong>：内参 $\mathbf{K}$ 和外参 $[\mathbf{R}|\mathbf{t}]$ 是连接 3D 仿真与 2D 图像的桥梁。理解坐标系变换是基本功。</li>
+<li><strong>PBR 是一切</strong>：光照、材质和粗糙度的物理正确性决定了模型能否泛化到现实世界。</li>
+<li><strong>数据管线架构</strong>：单纯的数据回放是不够的，结合 <strong>Domain Randomization</strong> 和 <strong>Procedural Generation</strong> 才能覆盖长尾分布。</li>
+<li><strong>VLA 数据工厂</strong>：仿真器不仅是驾驶教练，更是语言老师。利用内部状态自动生成“视觉-语言”对齐数据，是具身大模型时代的“新石油”。</li>
+</ol>
+<hr />
+<h2 id="59">5.9 练习题</h2>
+<h3 id="_1">基础题</h3>
+<p><strong>Q1. 相机 FOV 与焦距换算</strong>
+给定一个 $W=1920$ 像素度的图像，如果我们要模拟一个水平视场角 $FOV_h = 90^{\circ}$ 的相机，焦距 $f_x$ 应该是多少像素？如果此时将图像裁剪（Crop）为中心 $640 \times 480$ 区域，新的视场角是多少？
+<em>(Hint: $f$ 随 Crop 变化吗？)</em></p>
+<details>
+<summary><b>参考答案（点击展开）</b></summary>
+<ol>
+<li>
+<p><strong>焦距计算</strong>：
+$$ f_x = \frac{W / 2}{\tan(FOV_h / 2)} = \frac{1920 / 2}{\tan(45^{\circ})} = 960 \text{ pixels} $$</p>
+</li>
+<li>
+<p><strong>裁剪后的 FOV</strong>：
+    <strong>焦距 $f$ 是镜头的物理属性，裁剪图像（Sensor Crop）不会改变焦距（像素密度不变），但会改变视场角。</strong>
+    新的宽度 $W' = 640$。
+$$ \tan(FOV'_h / 2) = \frac{W' / 2}{f_x} = \frac{320}{960} = \frac{1}{3} $$
+    $$ FOV'_h = 2 \times \arctan(1/3) \approx 36.87^{\circ} $$
+    这解释了为什么“数字变焦”本质上是视场角的缩小。</p>
+</li>
+</ol>
+</details>
+<p><strong>Q2. 深度图编码</strong>
+假设仿真器输出一张 16-bit 的单通道深度图，旨在表示 0 到 100 米的范围。设计一个编码公式将浮点深度 $d$ 转换为整数 $I$，并分析其精度分布。为什么对数编码 (Logarithmic encoding) 可能比线性编码更好？</p>
+<details>
+<summary><b>参考答案（点击展开）</b></summary>
+<ol>
+<li>
+<p><strong>线性编码</strong>：
+    $I = \text{round}(d \times \frac{65535}{100})$。
+    精度是均匀的，约为 $1.5 mm$。</p>
+</li>
+<li>
+<p><strong>对数编码</strong>：
+    我们对近处（0-10m）的精度要求通常远高于远处（90-100m）。
+    透视投影中，像素密度随距离平方衰减。
+    公式设计：$I = C \cdot \log(d + 1)$。
+    这使得在近处分配更多的 bit，符合人眼和卷积网络的感知特性。</p>
+</li>
+<li>
+<p><strong>Z-Buffer</strong>：
+    图形学硬件原生的 Z-buffer 本身就是非线性的（$1/z$ 关系），天然适合这种分布。</p>
+</li>
+</ol>
+</details>
+<h3 id="_2">挑战题</h3>
+<p><strong>Q3. 坐标系变换实战 (Coordinate System Design)</strong>
+你正在为一个基于 PyBullet（无渲染）的物理引擎开发一个外挂的渲染器（基于 OpenGL）。
+PyBullet 使用 <strong>World: Z-up</strong>。
+OpenGL 使用 <strong>NDC (Normalized Device Coordinates): Left-handed (-1 to 1)</strong>。
+请推导从 PyBullet 刚体位置 $\mathbf{P}_{sim}$ 到 OpenGL 顶点着色器输入位置 $\mathbf{P}_{gl}$ 的完整变换链条：Model $\to$ View $\to$ Projection。特别注意 View 矩阵如何处理 "LookAt" 的方向。</p>
+<details>
+<summary><b>参考答案（点击展开）</b></summary>
+<p>这是一个经典的坑。</p>
+<ol>
+<li><strong>Model Matrix ($\mathbf{M}$)</strong>: PyBullet 的 Pose (Pos, Quaternion) 直接构成了 Model Matrix。无需特殊转换，除非物体的局部坐标系定义不同。</li>
+<li>
+<p><strong>View Matrix ($\mathbf{V}$)</strong>:
+    PyBullet (Z-up) $\to$ Camera (Right-Down-Forward 或 Right-Up-Back)。
+    OpenGL 传统的 Camera 是看 $-Z$ 方向，Y 是 Up，X 是 Right。
+    我们需要一个转换矩阵 $\mathbf{T}_{basis}$ 将 Z-up 系转为 OpenGL Camera 系：
+    X_gl = X_sim
+    Y_gl = Z_sim
+    Z_gl = -Y_sim (假设 Sim 中 Y 是 forward)
+    $\mathbf{V} = \mathbf{T}_{basis} \times \mathbf{V}_{inverse_camera_pose}$。</p>
+</li>
+<li>
+<p><strong>Projection Matrix ($\mathbf{P}$)</strong>:
+    构建标准的透视投影矩阵。注意 OpenGL 的 NDC 是左手系（Z 指向屏幕内为正，或不同版本不同），而 Camera 空间通常是右手系。Projection 矩阵负责翻转 Z 轴并进行透视除法。</p>
+</li>
+<li>
+<p><strong>关键点</strong>: LookAt 函数。
+    <code>glm::lookAt(eye, center, up)</code>。
+    在 Z-up 世界里：<code>up</code> 向量应该是 $(0, 0, 1)$。如果你的 View 矩阵推导正确，物体应该出现在屏幕上。如果倒了，通常是 <code>up</code> 向量设错了或者 View 矩阵没有对 Z 轴取反。</p>
+</li>
+</ol>
+</details>
+<p><strong>Q4. 数据管线设计：NeRF 增强的仿真</strong>
+假设你有一个基于 Mesh 的低保真仿真器（如早期的 CARLA）。你手头有一段真实世界的 10 秒钟视频。请设计一个 Pipeline，利用这段视频训练一个 NeRF/3DGS，然后将其作为静态背景植入仿真器中，并允许虚拟的车辆（Mesh）在其中行驶并产生正确的遮挡（Occlusion）。</p>
+<details>
+<summary><b>参考答案点击展开）</b></summary>
+<p><strong>Pipeline 设计步骤：</strong></p>
+<ol>
+<li><strong>重建 (Reconstruction)</strong>：<ul>
+<li>使用 COLMAP 对真实视频进行 SfM，获得相机位姿和稀疏点云。</li>
+<li>训练 3DGS (Gaussian Splatting) 模型，获得高质量场景表示。</li>
+<li><strong>关键</strong>：需要估算场景的<strong>尺度 (Scale)</strong>，将 3DGS 的坐标系对齐到仿真器的米制单位（可以通过识别地面车道线宽度来校准）。</li>
+</ul>
+</li>
+<li><strong>几何代理 (Geometry Proxy)</strong>：<ul>
+<li>为了产生物理碰撞和正确的深度遮挡，不能只用 radiance field。</li>
+<li>从 3DGS 或 COLMAP 点云中提取一个简化的 Mesh（Proxy Mesh），或者直接使用 3DGS 渲染出的 Depth Map。</li>
+<li>将这个 Proxy Mesh 放入仿真器，作为不可见的碰撞体（Collider）和深度写入体（Depth Writer）。</li>
+</ul>
+</li>
+<li><strong>混合渲染 (Compositing)</strong>：<ul>
+<li><strong>Pass 1</strong>: 仿真器渲染虚拟车辆（Mesh），输出 Color_Virtual, Depth_Virtual, Alpha_Virtual。</li>
+<li><strong>Pass 2</strong>: 3DGS 渲染器根仿真相机的位姿，渲染背景，输出 Color_Bg, Depth_Bg。</li>
+<li><strong>Pass 3 (Combine)</strong>: 在 Pixel Shader 中：</li>
+</ul>
+</li>
+</ol>
+<div class="codehilite"><pre><span></span><code><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">Depth_Virtual</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">Depth_Bg</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">FinalColor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Color_Virtual</span><span class="p">;</span><span class="w"> </span><span class="c1">// 虚拟车在前</span>
+<span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">FinalColor</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Color_Bg</span><span class="p">;</span><span class="w">      </span><span class="c1">// 背景在前（遮挡虚拟车）</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<div class="codehilite"><pre><span></span><code><span class="k">*</span>   <span class="gs">*高级技巧*</span>：处理半透明和边缘抗锯齿是难点。
+</code></pre></div>
+
+</details>
+<hr />
+<h2 id="510-gotchas">5.10 常见陷阱与错误 (Gotchas)</h2>
+<ol>
+<li>
+<p><strong>RGB 与 BGR 的诅咒</strong>：</p>
+<ul>
+<li>OpenCV 默认读取图像为 <strong>BGR</strong>。</li>
+<li>PyTorch/TensorFlow 模型、Matplotlib 以及大多数渲染引擎输出通常是 <strong>RGB</strong>。</li>
+<li><strong>现象</strong>：如果你发现模型训练出来的车分不清红灯和绿灯，或者蓝天变成了橙色，检查你的数据加载 Pipeline 是否做了 <code>cv2.cvtColor(img, cv2.COLOR_BGR2RGB)</code>。</li>
+</ul>
+</li>
+<li>
+<p><strong>相机传感器尺寸 (Sensor Size) vs. 裁剪</strong>：</p>
+<ul>
+<li>很多仿真器允许设置 Sensor Width (mm) 和 Focal Length (mm)。</li>
+<li>如你改变分辨率 $(W, H)$ 但不改变 Sensor Width，<strong>FOV 会发生变化</strong>。</li>
+<li><strong>调试技巧</strong>：始终打印出计算后的水平和垂直 FOV，并与直觉（如 90度、60度）对比。</li>
+</ul>
+</li>
+<li>
+<p><strong>不透明的透明物体</strong>：</p>
+<ul>
+<li>在深度图（Depth Map）渲染中，车窗玻璃通常是个大问题。</li>
+<li>如果 Shader 设置为“不透明”，深度图会在玻璃处截断，导致感知算法认为车里没人。</li>
+<li>如果设置为“完全透明”，深度图会直接穿透到车后的背景，导致感知算法认为车身中间有个洞。</li>
+<li><strong>正解</strong>：根据任务需求。对于激光雷达仿真，玻璃通常是透明的（或部分反射）；对于视觉深度估计，通常希望获得玻璃表面的深度。</li>
+</ul>
+</li>
+<li>
+<p><strong>真值 (Ground Truth) 的像素偏移</strong>：</p>
+<ul>
+<li>由于抗锯齿（TAA/MSAA）的存在，渲染出的 RGB 图像边缘是模糊的。</li>
+<li>但语义分割图通常不使用抗锯齿（为了保持 ID 整数的纯洁性）。</li>
+<li><strong>后果</strong>：在物体边缘，RGB 图像和 Segmentation Mask 可能会有 1-2 像素的错位。这在训练超高分辨率模型时会产生“Halo Artifacts”。解决方法是在训练时对 Segmentation Mask 进行形态学腐蚀，忽略边缘像素的 Loss。</li>
+</ul>
+</li>
+<li>
+<p><strong>Tick 的先后顺序</strong>：</p>
+<ul>
+<li>在 Client-Server 架构（如 CARLA）中，先发送 <code>Control</code> 命令，还是先读取 <code>Sensor</code> 数据？</li>
+<li><strong>陷阱</strong>：如果你先读数据再发命令，你的命令会在<strong>下一帧</strong>生效。这引入了 $\Delta t$ 的延迟。在模仿学习中，这会导致“因果倒置”——你正在学习一个基于“未来动作”产生的“过去图像”。务必理清 Simulation Loop 的时序。</li>
+</ul>
+</li>
+</ol>
+            </article>
+            
+            <nav class="page-nav"><a href="chapter4.html" class="nav-link prev">← 第 4 章 多体系统、混沌与统计化仿真思想</a><a href="chapter6.html" class="nav-link next">第 6 章：从 CARLA 出发的城市级仿真器设计 →</a></nav>
+        </main>
+    </div>
+</body>
+</html>

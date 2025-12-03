@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="./">
+    <title>第 3 章 连续世界与动力学建模基础</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/highlight.css">
+    <script src="assets/script.js" defer></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: false,
+                packages: {'[+]': ['noerrors', 'ams']}
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {
+                load: ['[tex]/noerrors', '[tex]/ams']
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>目录</h3>
+                <button id="sidebar-toggle" class="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="sidebar-search-input" placeholder="搜索..." autocomplete="off">
+            </div>
+            <div id="tree-container">
+                <ul class="nav-list"><li class=""><a href="index.html">自动驾驶与具身智能仿真器教程（Markdown 版）</a></li><li class=""><a href="chapter1.html">第 1 章 导论与整体结构</a></li><li class=""><a href="chapter2.html">第 2 章 自动驾驶与具身智能仿真的发展脉络与世代划分</a></li><li class="active"><a href="chapter3.html">第 3 章 连续世界与动力学建模基础</a></li><li class=""><a href="chapter4.html">第 4 章 多体系统、混沌与统计化仿真思想</a></li><li class=""><a href="chapter5.html">第 5 章 场景、传感器与数据管线：以视觉为中心</a></li><li class=""><a href="chapter6.html">第 6 章：从 CARLA 出发的城市级仿真器设计</a></li><li class=""><a href="chapter7.html">第 7 章 多仿真器时代：从游戏引擎到数据回放与通用物理引擎</a></li><li class=""><a href="chapter8.html">[第 8 章 神经渲染仿真：从 NeRF 到混合管线](chapter8.md)</a></li><li class=""><a href="CLAUDE.html">Untitled</a></li></ul>
+            </div>
+        </nav>
+        
+        <main class="content">
+            <article>
+                <h1 id="3">第 3 章 连续世界与动力学建模基础</h1>
+<h2 id="31">3.1 开篇与学习目标</h2>
+<p>仿真器不仅是画面的渲染器，本质上它是<strong>时间积分器</strong>。在自动驾驶和具身智能的研究中，我们经常听到“Sim-to-Real Gap”（仿真-现实差距）。这个差距主要来自两个方面：<strong>感知差距</strong>（渲染不像真的）和<strong>动力学差距</strong>（物理不像真的）。</p>
+<p>感知差距可以通过生成式 AI（如 NeRF/3DGS）来弥补，但<strong>动力学差距</strong>往往更致命。如果仿真器中的摩擦力模型过于简单，训练出的赛车策略在真车过弯时就会失控；如果碰撞响应模型不准确，机械臂在抓取物体时会产生不真实的穿透或抖动。</p>
+<p>本章我们将揭开仿真引擎的“黑盒”，探讨其如何将连续的物理定律转化为离散的计算机代码。</p>
+<p><strong>本章学习目标</strong>：</p>
+<ol>
+<li><strong>运动学 vs. 动力学</strong>：区分几何约束与力学响应，理解何时可以使用简单的运动学模型。</li>
+<li><strong>数值积分方法</strong>：深入显式欧拉、半隐式欧拉（Symplectic Euler）与 RK4 的原理及稳定性差异。</li>
+<li><strong>刚体接触与碰撞</strong>：理解 GJK 检测算法与基于 LCP（线性互补问题）的碰撞响应机制。</li>
+<li><strong>车辆动力学核心</strong>：掌握侧偏角（Slip Angle）、Pacejka 轮胎公式与摩擦圆概念。</li>
+<li><strong>仿真架构设计</strong>：理解固定步长（Fixed Timestep）、子步（Sub-stepping）与确定性（Determinism）的重要性。</li>
+</ol>
+<hr />
+<h2 id="32-kinematics">3.2 车辆与机器人运动学 (Kinematics)：几何的约束</h2>
+<p>在考虑质量、惯性和力之前，我们首先关注<strong>几何</strong>。运动学主要研究物体在几何约束下的运动规律，不考引起运动的力。</p>
+<h3 id="321">3.2.1 为什么需要运动学模型？</h3>
+<p>在低速、高摩擦系数的场景下（如自动泊车、城市拥堵跟车），车辆的轮胎几乎没有侧滑。此时，车辆的运动完全由前轮转角和车速决定。运动学模型计算极快，且没有数值不稳定的问题，是路径规划（Planning）算法的首选模型。</p>
+<h3 id="322-bicycle-model">3.2.2 单轨模型 (Bicycle Model) 推导</h3>
+<p>为了简化四轮车辆复杂的几何关系，我们假设前轮合并为一个虚拟车轮，后轮同理。</p>
+<p><strong>坐标系定义</strong>：</p>
+<ul>
+<li>世界坐标系 $(X, Y)$</li>
+<li>车辆后轴中心坐标 $(x, y)$</li>
+<li>车辆航向角 $\theta$ (Heading)</li>
+<li>轴距 $L$ (Wheelbase)</li>
+<li>前轮转角 $\delta$ (Steering Angle)</li>
+<li>纵向速度 $v$</li>
+</ul>
+<div class="codehilite"><pre><span></span><code>       Simulated Front Wheel (Angle delta)
+             /
+            /  v_front
+           O
+           |  \
+           |   \  L (Wheelbase)
+           |    \
+           |     \  R (Turning Radius)
+   Heading |      \
+      ^    O-------C (Instantaneous Center of Rotation, ICR)
+      |    |      /
+      |    |     /
+           |
+      Reference (Rear Axle Center)
+</code></pre></div>
+
+<p><strong>几何推导</strong>：
+车辆绕瞬时旋转中心 (ICR) 做圆周运动。根据三角关系，转弯半径 $R$ 满足：
+$$ \tan(\delta) = \frac{L}{R} \implies R = \frac{L}{\tan(\delta)} $$
+角速度 $\omega = \dot{\theta}$ 等于线速度除以半径：
+$$ \dot{\theta} = \frac{v}{R} = \frac{v \tan(\delta)}{L} $$
+<strong>非完整约束 (Non-holonomic Constraint)</strong>：
+车辆后轮不能侧向滑动，即后轮速度矢量必须与车身方向一致。
+$$ \dot{x}\sin(\theta) - \dot{y}\cos(\theta) = 0 $$
+<strong>最终状态方程</strong>（后轴中心）：
+$$
+\begin{bmatrix} \dot{x} \\ \dot{y} \\ \dot{\theta} \end{bmatrix} =
+\begin{bmatrix} v \cos(\theta) \\ v \sin(\theta) \\ \frac{v}{L} \tan(\delta) \end{bmatrix}
+$$</p>
+<blockquote>
+<p><strong>扩展</strong>：如果是基于<strong>质心 (Center of Gravity, CoG)</strong> 建模，需引入侧偏角 $\beta$ (Sideslip angle of chassis)，公式会变得稍微复杂：$\dot{\theta} = \frac{v \cos(\beta)}{L} \tan(\delta)$。</p>
+</blockquote>
+<hr />
+<h2 id="33">3.3 动力学与数值积分：预测未来</h2>
+<p>当车辆高速行驶、路面湿滑或机器人发生碰撞时，运动学模型失效。我们需要<strong>动力学 (Dynamics)</strong>，即 $F = ma$ 和 $\tau = I \alpha$。</p>
+<h3 id="331">3.3.1 状态空间方程</h3>
+<p>我们将系统状态定义为向量 $\mathbf{x}$，控制输入定义为 $\mathbf{u}$。
+对于一个平面车辆，状态通常包括：
+$$ \mathbf{x} = [x, y, \theta, v_x, v_y, \omega]^T $$
+注意：这里 $v_y$ (横向速度) 不再恒为 0，允许漂移。</p>
+<p>动力学方程的一般形式为：
+$$ \dot{\mathbf{x}} = f(\mathbf{x}, \mathbf{u}) $$</p>
+<h3 id="332">3.3.2 数值积分器的演武场</h3>
+<p>计算机无法处理连续时间，只能离散化。选择哪种积分器决定了仿真的<strong>精度</strong>、<strong>速度</strong>和<strong>稳定性</strong>。</p>
+<h4 id="1-explicit-euler-">1. 显式欧拉法 (Explicit Euler) - "简单但危险"</h4>
+<p>$$ \mathbf{x}_{t+1} = \mathbf{x}_t + \Delta t \cdot f(\mathbf{x}_t, \mathbf{u}_t) $$</p>
+<ul>
+<li><strong>直观理解</strong>：看一眼当前位置的坡度，闭着眼走一步</li>
+<li><strong>问题</strong>：能量不守恒。在模拟弹簧或悬挂系统时，能量会凭空增加（系统激振爆炸）。</li>
+<li><strong>适用场景</strong>：非物理的简单动画，或极其微小的步长。</li>
+</ul>
+<h4 id="2-semi-implicit-symplectic-euler-">2. 半隐式欧拉 / 辛欧拉 (Semi-implicit / Symplectic Euler) - "游戏物理标准"</h4>
+<p>这是 PyBullet、Box2D 等大多数游戏物理引擎的默认选择。
+$$
+\begin{aligned}
+\mathbf{v}_{t+1} &amp;= \mathbf{v}_t + \Delta t \cdot \frac{F(\mathbf{x}_t)}{m} \quad (\text{先更新速度}) \\
+\mathbf{x}_{t+1} &amp;= \mathbf{x}_t + \Delta t \cdot \mathbf{v}_{t+1} \quad (\text{用新速度更新位置})
+\end{aligned}
+$$</p>
+<ul>
+<li><strong>优势</strong>：具有<strong>辛 (Symplectic)</strong> 性质，能在长时间仿真中较好地保持系统能量，且计算成本与显式欧拉一样低。</li>
+<li><strong>适用场景</strong>：大规模刚体堆叠、机器人仿真。</li>
+</ul>
+<h4 id="3-runge-kutta-4-rk4-">3. Runge-Kutta 4 (RK4) - "高精度标准"</h4>
+<p>在 $\Delta t$ 内采样 4 次斜率进行加权平均。
+$$
+\begin{aligned}
+k_1 &amp;= f(x_t) \\
+k_2 &amp;= f(x_t + \frac{\Delta t}{2} k_1) \\
+k_3 &amp;= f(x_t + \frac{\Delta t}{2} k_2) \\
+k_4 &amp;= f(x_t + \Delta t k_3) \\
+x_{t+1} &amp;= x_t + \frac{\Delta t}{6}(k_1 + 2k_2 + 2k_3 + k_4)
+\end{aligned}
+$$</p>
+<ul>
+<li><strong>优势</strong>：精度极高，误差是 $O(\Delta t^4)$。</li>
+<li><strong>代价</strong>：计算量是欧拉法的 4 倍。</li>
+<li><strong>适用场景</strong>：高保真车辆动力学、气动模拟。</li>
+</ul>
+<blockquote>
+<p><strong>Rule of Thumb (经验法则)</strong>：</p>
+<ul>
+<li>如果你在做 <strong>强化学习 (RL)</strong> 且主要关注接触（如机械臂抓取、足式机器人），首选 <strong>Symplectic Euler</strong>（PyBullet/Isaac Gym 默认）。</li>
+<li>如果你在做 <strong>车辆动力学研究</strong>（如高速过弯稳定性），首选 <strong>RK4</strong>。</li>
+<li>永远不要在物理仿真中使用显式欧拉，除非你想看车子飞出地图。</li>
+</ul>
+</blockquote>
+<hr />
+<h2 id="34">3.4 碰撞与接触建模：从几何到约束</h2>
+<p>当 $\mathbf{x}$ 的演化导致两个物体空间重叠时，必须进行干预。</p>
+<h3 id="341-collision-detection">3.4.1 碰撞检测 (Collision Detection)</h3>
+<p>这是一个纯几何问题，分为两个阶段：</p>
+<ol>
+<li>
+<p><strong>Broad Phase (粗筛)</strong>：</p>
+<ul>
+<li>使用 <strong>AABB (Axis-Aligned Bounding Box)</strong> 或 <strong>BVH (Bounding Volume Hierarchy)</strong> 树。</li>
+<li>目标：快速剔除 99% 绝对不可能相撞的物体对。</li>
+</ul>
+</li>
+<li>
+<p><strong>Narrow Phase (精测)</strong>：</p>
+<ul>
+<li><strong>GJK 算法 (Gilbert-Johnson-Keerthi)</strong>：计算两个凸多面体之间的最短距离。核心思想是利用<strong>闵可夫斯基差 (Minkowski Difference)</strong>。如果两个物体的闵可夫斯基差包含原点，则发生碰撞。</li>
+<li><strong>EPA (Expanding Polytope Algorithm)</strong>：如果 GJK 发现碰撞，EPA 用于计算具体的<strong>穿透深度 (Penetration Depth)</strong> 和<strong>接触法线</strong>。</li>
+</ul>
+</li>
+</ol>
+<h3 id="342-collision-response">3.4.2 碰撞响应 (Collision Response)</h3>
+<p>检测到碰撞后，如何把物体分开？</p>
+<h4 id="a-penalty-method-spring-damper">方法 A：惩罚力法 (Penalty Method / Spring-Damper)</h4>
+<ul>
+<li><strong>原理</strong>：在接触点虚拟一个强力弹簧。$F = -k \cdot d - c \cdot \dot{d}$。</li>
+<li><strong>特点</strong>：实现简单，也是<strong>软体机器人</strong>的基础。MuJoCo 主要基于此（它是基于广义坐标的软约束）。</li>
+<li><strong>缺点</strong>：刚度 $k$ 很难调。为了模拟坚硬地面，$k$ 必须很大，但这会导致微分方程变得“刚性 (Stiff)”，需要极小的 $\Delta t$ 才能稳定。</li>
+</ul>
+<h4 id="b-constraintimpulse-based">方法 B：基于约束/冲量法 (Constraint/Impulse-based)</h4>
+<ul>
+<li><strong>原理</strong>：不计算力，直接计算<strong>速度的变化量 (Impulse)</strong>。建立一个不等式约束：下一帧时刻，两物体在该法线方向的相对速度必须 $\ge 0$。</li>
+<li><strong>求解</strong>：这构成了一个 <strong>LCP (Linear Complementarity Problem)</strong> 问题，通常用高斯-赛德尔迭代 (Projected Gauss-Seidel) 求解。</li>
+<li><strong>特点</strong>：PyBullet, PhysX, ODE 使用此方法。能完美模拟绝对刚体，堆叠稳定性好。</li>
+</ul>
+<hr />
+<h2 id="35">3.5 摩擦、轮胎模型与车辆可控性</h2>
+<p>对于自动驾驶，轮胎是唯一的控制力来源。</p>
+<h3 id="351">3.5.1 库仑摩擦的不足</h3>
+<p>简单的 $\mu N$ 库仑摩擦模型只能描述“动”或“静”。但在车辆行驶中，轮胎处于一种<strong>混合状态</strong>。</p>
+<h3 id="352-slip-angle">3.5.2 侧偏角 (Slip Angle)</h3>
+<p>当驾驶员转动方向盘时，轮胎的方向改变了但惯性使得车轮的运动方向通过橡胶变形产生滞后。
+$$ \alpha = \arctan(\frac{v_{\text{lateral}}}{v_{\text{longitudinal}}}) $$
+轮胎产生的侧向力 $F_y$ 直接取决于侧偏角 $\alpha$。</p>
+<h3 id="353-pacejka-magic-formula">3.5.3 Pacejka "Magic Formula" (魔术公式)</h3>
+<p>这是业界标准（Carla 进阶模式使用）。它是一个拟合真实数据的经验公式：
+$$ y(x) = D \sin(C \arctan(B x - E(B x - \arctan(B x)))) $$</p>
+<ul>
+<li>$y$: 侧向力 $F_y$ 或纵向力 $F_x$</li>
+<li>$x$: 侧偏角 $\alpha$ 或 滑移率 $\kappa$ (Slip Ratio)</li>
+</ul>
+<p><strong>曲线特征</strong>：</p>
+<ol>
+<li><strong>线性区</strong>：小角度下，力与角度成正比（抓地力好）。</li>
+<li><strong>峰值区</strong>：达到最大摩擦力。</li>
+<li><strong>衰退区</strong>：角度继续增大，摩擦力反而下降（这就是为什么车辆失控打滑后很难救回）。</li>
+</ol>
+<h3 id="354-friction-circle">3.5.4 摩擦圆 (Friction Circle)</h3>
+<p>轮胎的总抓地力是有限的。
+$$ \sqrt{F_x^2 + F_y^2} \le \mu F_z $$
+这意味着：如果你全力刹车（消耗大量 $F_x$），就没有剩余的抓地力来提供侧向 $F_y$ 进行转向了。这是 ABS (防抱死系统) 存在的物理原因。</p>
+<hr />
+<h2 id="36-vs">3.6 仿真精度 vs. 实时性：时间步长的艺术</h2>
+<h3 id="361-fixed-timestep">3.6.1 固定步长 (Fixed Timestep) 的重要性</h3>
+<p>在游戏引擎（Unity/Unreal）中，默认是 <code>DeltaTime</code> 随渲染帧率波动。
+但在 <strong>RL 训练和自动驾驶仿真</strong>中，<strong>必须</strong>锁定物理频率（例如 100Hz 或 1000Hz）。</p>
+<ul>
+<li><strong>确定性 (Determinism)</strong>：输入相同的操作序列，必须得到完全一致的轨迹。变步长会破坏这一点。</li>
+<li><strong>数值稳定性</strong>：步长忽大忽小会导致积分误差不可控。</li>
+</ul>
+<h3 id="362-sub-stepping">3.6.2 子步 (Sub-stepping)</h3>
+<ul>
+<li><strong>渲染频率</strong>：通常 30Hz 或 60Hz（给人看）。</li>
+<li><strong>控制频率</strong>：通常 10Hz - 100Hz（自动驾驶算法）。</li>
+<li><strong>物理频率</strong>：通常 500Hz - 1000Hz（为了积分稳定）。</li>
+</ul>
+<p><strong>仿真循环伪代码</strong>：</p>
+<div class="codehilite"><pre><span></span><code><span class="c1"># 每次外部调用 step()，时间前进 dt_control (e.g. 0.1s)</span>
+<span class="k">def</span> <span class="nf">step</span><span class="p">(</span><span class="n">action</span><span class="p">):</span>
+    <span class="n">apply_action</span><span class="p">(</span><span class="n">action</span><span class="p">)</span>
+
+    <span class="c1"># 在 0.1s 内，物理引擎可能要跑 100 次 0.001s 的微步</span>
+    <span class="n">accumulated_time</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">while</span> <span class="n">accumulated_time</span> <span class="o">&lt;</span> <span class="n">dt_control</span><span class="p">:</span>
+        <span class="n">physics_engine</span><span class="o">.</span><span class="n">integrate</span><span class="p">(</span><span class="n">dt_physics</span><span class="p">)</span> <span class="c1"># 0.001s</span>
+        <span class="n">physics_engine</span><span class="o">.</span><span class="n">detect_and_solve_collisions</span><span class="p">()</span>
+        <span class="n">accumulated_time</span> <span class="o">+=</span> <span class="n">dt_physics</span>
+
+    <span class="k">return</span> <span class="n">get_observation</span><span class="p">()</span>
+</code></pre></div>
+
+<hr />
+<h2 id="37-2d">3.7 构建最小 2D 车辆仿真器蓝图</h2>
+<p>如果不依赖任何引擎，手写一个最小仿真器（Python + Numpy），你需要：</p>
+<ol>
+<li><strong>State Class</strong>: 存储 <code>[x, y, theta, vx, vy, omega]</code>。</li>
+<li><strong>Model Class</strong>:<ul>
+<li>输入：状态 + 动作 <code>[steer, throttle, brake]</code>。</li>
+<li>计算：<ol>
+<li>计算轮胎垂向载荷 $F_z$（考虑加减速时的载荷转移）。</li>
+<li>计算侧偏角 $\alpha$ 和滑移率 $\kappa$。</li>
+<li>用 Pacejka 公式计算轮胎力 $F_x, F_y$。</li>
+<li>转换到车身坐标系，求合力和力矩。</li>
+<li>返回加速度 $\dot{\mathbf{x}}$。</li>
+</ol>
+</li>
+</ul>
+</li>
+<li><strong>Integrator</strong>: 实现 RK4 函数，输入 Model 的导数，更新 State。</li>
+<li><strong>Main Loop</strong>: 固步长循环。</li>
+</ol>
+<hr />
+<h2 id="38">3.8 本章习题与推导练习</h2>
+<h3 id="_1">基础题</h3>
+<p><strong>Q1. 单轨模型与转弯半径</strong></p>
+<details>
+<summary>点击查看提示与答案</summary>
+<p><strong>题目</strong>：一辆轴距 $L=2.8m$ 的自动驾驶汽车，前轮转角为 $\delta = 30^\circ$。假设低速行驶，无侧滑。</p>
+<ol>
+<li>计算其瞬时转弯半径 $R$。</li>
+<li>如果车辆以 $v=5 m/s$ 行驶，计算其横摆角速度 $\omega$ (yaw rate)。</li>
+</ol>
+<p><strong>答案</strong>：</p>
+<ol>
+<li>$R = L / \tan(\delta) = 2.8 / \tan(30^\circ) = 2.8 / 0.577 \approx 4.85 m$。</li>
+<li>$\omega = v / R = 5 / 4.85 \approx 1.03 \text{ rad/s}$ (约 59度/秒)。</li>
+</ol>
+</details>
+<p><strong>Q2. 碰撞检测的 AABB 逻辑</strong></p>
+<details>
+<summary>点击查看提示与答案</summary>
+<p><strong>题目</strong>：给定两个 2D 物体的 AABB 盒：
+Box A: <code>x_min=0, x_max=2, y_min=0, y_max=2</code>
+Box B: <code>x_min=1.5, x_max=3, y_min=1, y_max=3</code>
+请写出判断它们是否重叠的逻辑表达式，并代入数值判断结果。</p>
+<p><strong>答案</strong>：
+AABB 重叠条件：X轴重叠 <strong>AND</strong> Y轴重叠。
+X轴：<code>A.max &gt; B.min</code> AND <code>A.min &lt; B.max</code> =&gt; <code>2 &gt; 1.5</code> (True) AND <code>0 &lt; 3</code> (True).
+Y轴：<code>A.max &gt; B.min</code> AND <code>A.min &lt; B.max</code> =&gt; <code>2 &gt; 1</code> (True) AND <code>0 &lt; 3</code> (True).
+结果：发生碰撞。</p>
+</details>
+<p><strong>Q3. 积分稳定性概念</strong></p>
+<details>
+<summary>点击查看提示与答案</summary>
+<p><strong>题目</strong>：为什么在模拟刚性弹簧（劲度系数 $k$ 很大）时，使用显式欧拉法容易导致仿真“爆炸”？请从能量角度或步长角度简要解释。</p>
+<p><strong>答案</strong>：
+显式欧拉法利用当前时刻的斜率预测下一时刻位置。对于刚性弹簧，回复力随位置变化剧烈。
+如果步长 $\Delta t$ 稍大，物体会被“推”得过远，到达一个回复力更大的位置（比实际上应达到的位置更远）。
+下一时刻，更大的回复力将其反向推得更远。
+这种“过冲”会导致系统的机械能（势能+动能）在每一步计算中虚假增加，最终导致数值发散（爆炸）。</p>
+</details>
+<h3 id="_2">挑战题</h3>
+<p><strong>Q4. 离散化带来的“穿模” (Tunneling) 现象</strong></p>
+<details>
+<summary>点击查看提示与答案</summary>
+<p><strong>题目</strong>：一辆高速赛车以 $v=100 m/s$ 行驶。仿真器的物理步长为 $\Delta t = 0.033s$ (30Hz)。前方有一堵厚度为 $1m$ 的墙。</p>
+<ol>
+<li>在一帧内，赛车移动了多少距离？</li>
+<li>解释为什么基于位置快照（Static Intersection）的碰撞检测会失效？</li>
+<li>如何设计算法避免这个问题？</li>
+</ol>
+<p><strong>答案</strong>：</p>
+<ol>
+<li>移动距离 $d = v \cdot \Delta t = 100 \times 0.033 = 3.3m$。</li>
+<li>因为 $3.3m &gt; 1m$（墙厚）。如果 $t$ 时刻车在墙前 $0.5m$，那么 $t+1$ 时刻车已经在墙后 $1.8m$ 处。在两个离散的时间点，车都没有和墙接触，物理引擎会认为车“穿”过了墙。</li>
+<li><strong>解决方案</strong>：使用 <strong>CCD (Continuous Collision Detection)</strong> 或 <strong>Ray Casting</strong>。
+   不检测 $Pos_t$ 和 $Pos_{t+1}$，而是检测线段 $(Pos_t, Pos_{t+1})$ 是否与墙体相交（Ray Cast），或者构建一个扫描体（Swept Volume）进行检测。</li>
+</ol>
+</details>
+<p><strong>Q5. 摩擦圆与车辆控制极限</strong></p>
+<details>
+<summary>点击查看提示与答案</summary>
+<p><strong>题目</strong>：假设路面摩擦系数 $\mu = 1.0$，车辆质量 $m=1000kg$，重力加速度 $g=10$。最大轮胎抓地力为 $F_{max} = \mu mg = 10000N$。
+车辆正在以最大侧向力进行左转（此时 $F_y = 10000N, F_x = 0$）。
+如果在保持方向盘不变的情况下，驾驶员突然重踩刹车，施加了 $6000N$ 的制动力（$F_x = -6000N$）。
+根据摩擦圆理论，现在的最大可用侧向力 $F_y'$ 是多少？车辆的运动轨迹会发生什么变化？</p>
+<p><strong>答案</strong>：</p>
+<ol>
+<li>根据摩擦圆约束：$F_x^2 + F_y^2 \le (F_{max})^2$。</li>
+<li>
+<p>施加刹车后，剩余给侧向的“预算”为：
+   $F_y' = \sqrt{F_{max}^2 - F_x^2} = \sqrt{10000^2 - 6000^2} = \sqrt{64000000} = 8000N$。</p>
+</li>
+<li>
+<p><strong>变化</strong>：侧向力从 $10000N$ 骤降至 $8000N$。向心力不足，车辆将无法维持原来的转弯半径，发生<strong>推头 (Understeer)</strong>，轨迹变直，向弯道外侧滑出。</p>
+</li>
+</ol>
+</details>
+<p><strong>Q6. 半隐式欧拉的实现</strong></p>
+<details>
+<summary>点击查看提示与答案</summary>
+<p><strong>题目</strong>：给定一维简谐振动 $\ddot{x} = -k x$，质量 $m=1$。
+请写出 半隐式欧拉（Symplectic Euler） 的伪代码更新规则。它与显式欧拉仅有一行代码的区别，是哪一行？</p>
+<p><strong>答案</strong>：
+显式欧拉：</p>
+<ol>
+<li>$v_{t+1} = v_t - k \cdot x_t \cdot \Delta t$</li>
+<li>$x_{t+1} = x_t + v_t \cdot \Delta t$  &lt;-- 注意这里用的是旧速度 $v_t$</li>
+</ol>
+<p><strong>半隐式欧拉</strong>：</p>
+<ol>
+<li>$v_{t+1} = v_t - k \cdot x_t \cdot \Delta t$</li>
+<li>$x_{t+1} = x_t + \mathbf{v_{t+1}} \cdot \Delta t$ &lt;-- <strong>区别在此</strong>：位置更新使用的是刚刚算出来的<strong>新速度</strong>。</li>
+</ol>
+<p>就是这微小的改动，使得该积分器在相空间中保持了辛结构，从而在长期仿真中大大提高了能量稳定性。</p>
+</details>
+<hr />
+<h2 id="39-gotchas">3.9 常见陷阱与错误 (Gotchas)</h2>
+<ol>
+<li>
+<p><strong>左手系与右手系的噩梦</strong>：</p>
+<ul>
+<li>Unreal Engine (Carla) 使用左手坐标系 (Z-up)。</li>
+<li>Unity 使用左手坐标系 (Y-up)。</li>
+<li>ROS 和大多数物理公式 (Mujoco/PyBullet) 使用右手坐标系 (Z-up)。</li>
+<li><strong>陷阱</strong>：当你把一个基于右手系推导的动力学模型直接写进 Unreal 插件时，车辆可能会倒着走，或者转向反向。务必在接口层做向量转换矩阵。</li>
+</ul>
+</li>
+<li>
+<p><strong>万向节死锁 (Gimbal Lock)</strong>：</p>
+<ul>
+<li><strong>现象</strong>：当 pitch 角接近 90 度时，roll 和 yaw 轴重合，失去一个自由度。</li>
+<li><strong>建议</strong>：在物理内核中<strong>永远使用四元数 (Quaternion)</strong> $[x, y, z, w]$ 存储旋转。只在打印 log 给人类看的时候转成欧拉角。</li>
+</ul>
+</li>
+<li>
+<p><strong>单位混淆</strong>：</p>
+<ul>
+<li>物理引擎默认单位通常是 MKS 制 (米-千克-秒)。</li>
+<li>美术模型往往是厘米单位。</li>
+<li><strong>后果</strong>：如果你导入一个车模，顶点坐标是 <code>(200, 100, 50)</code>，物理引擎会认为它长 200 米。计算出的惯性张量巨大无比，无论施加多大的力矩车都转不动。<strong>Rule of Thumb</strong>: 导入 Mesh 第一件事：检查 Scale。</li>
+</ul>
+</li>
+<li>
+<p><strong>刚体初始化重叠</strong>：</p>
+<ul>
+<li>如果初始化时，车轮稍微陷入地面 1 厘米。基于 Penalty 的物理引擎会产生巨大的排斥力。</li>
+<li><strong>后果</strong>：第一帧，车会以 10 马赫的速度弹飞到外太空。</li>
+<li><strong>调试</strong>：始终让物体在空中生成，让其自然掉落到地面（Settle）。</li>
+</ul>
+</li>
+</ol>
+<hr />
+<p><a href="chapter2.html">&lt; 第 2 章：发展脉络</a> | <a href="chapter4.html">第 4 章：多体系统与混沌 &gt;</a></p>
+            </article>
+            
+            <nav class="page-nav"><a href="chapter2.html" class="nav-link prev">← 第 2 章 自动驾驶与具身智能仿真的发展脉络与世代划分</a><a href="chapter4.html" class="nav-link next">第 4 章 多体系统、混沌与统计化仿真思想 →</a></nav>
+        </main>
+    </div>
+</body>
+</html>

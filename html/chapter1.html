@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="./">
+    <title>第 1 章 导论与整体结构</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/highlight.css">
+    <script src="assets/script.js" defer></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: false,
+                packages: {'[+]': ['noerrors', 'ams']}
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {
+                load: ['[tex]/noerrors', '[tex]/ams']
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>目录</h3>
+                <button id="sidebar-toggle" class="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="sidebar-search-input" placeholder="搜索..." autocomplete="off">
+            </div>
+            <div id="tree-container">
+                <ul class="nav-list"><li class=""><a href="index.html">自动驾驶与具身智能仿真器教程（Markdown 版）</a></li><li class="active"><a href="chapter1.html">第 1 章 导论与整体结构</a></li><li class=""><a href="chapter2.html">第 2 章 自动驾驶与具身智能仿真的发展脉络与世代划分</a></li><li class=""><a href="chapter3.html">第 3 章 连续世界与动力学建模基础</a></li><li class=""><a href="chapter4.html">第 4 章 多体系统、混沌与统计化仿真思想</a></li><li class=""><a href="chapter5.html">第 5 章 场景、传感器与数据管线：以视觉为中心</a></li><li class=""><a href="chapter6.html">第 6 章：从 CARLA 出发的城市级仿真器设计</a></li><li class=""><a href="chapter7.html">第 7 章 多仿真器时代：从游戏引擎到数据回放与通用物理引擎</a></li><li class=""><a href="chapter8.html">[第 8 章 神经渲染仿真：从 NeRF 到混合管线](chapter8.md)</a></li><li class=""><a href="CLAUDE.html">Untitled</a></li></ul>
+            </div>
+        </nav>
+        
+        <main class="content">
+            <article>
+                <h1 id="1">第 1 章 导论与整体结构</h1>
+<h2 id="10">1.0 开篇语：构建智能的“母体”</h2>
+<p>欢迎来到《自动驾驶与具身智能仿真器设计》教程。</p>
+<p>在人工智能的历史长河中，我们正处于一个范式转移的临界点：从处理静态数据的 <strong>互联网 AI（Internet AI）</strong> 转向处理动态物理交互的 <strong>具身 AI（Embodied AI）</strong>。</p>
+<ul>
+<li>以前，AI 的任务是分类一张图片（ImageNet）或翻译一段文本（Transformer）。</li>
+<li>现在，AI 的任务是驾驶一辆汽车穿过拥堵的十字路口，或者操纵机械臂在凌乱的厨房中做饭。</li>
+</ul>
+<p>在这个新时代，<strong>仿真器（Simulator）</strong> 不再仅仅是一个辅助测试的工具，它是<strong>人工智能的“训练场”、“考场”乃至“世界模型”的雏形</strong>。对于像 OpenAI 的 Sora 或 Tesla 的 FSD v12 这样的系统，物理世界的数据是昂贵的、危险的且受限于物理时间的流逝速度；而虚拟世界的数据是无限的、安全的且可以超实时生成的。</p>
+<p><strong>本教程的目标不是教你如何安装 CARLA 或运行一个 Demo，而是要带你拆解仿真器的“黑盒”</strong>。我们将深入探讨：如何用数学公式描述一个不断演变的世界？如何在数字电路中逼近物理定律？以及在神经网络接管一切的今天，仿真器如何进化为基于 3D Gaussian Splatting (3DGS) 和神经辐射场（NeRF）的可微分实体。</p>
+<h3 id="_1">核心学习目标</h3>
+<ol>
+<li><strong>全局视野</strong>：理解仿真器在现代 AI（特别是端到端自动驾驶和 VLA 模型）数据闭环中的核心地位。</li>
+<li><strong>底层原理</strong>：掌握从刚体动力学（Rigid Body Dynamics）到神经渲染（Neural Rendering）的核心数学原理。</li>
+<li><strong>论直觉</strong>：建立对<strong>混沌（Chaos）</strong>、<strong>遍历性（Ergodicity）</strong>和<strong>现实鸿沟（Sim2Real Gap）</strong>的深刻直觉。</li>
+<li><strong>设计能力</strong>：能够根据任务需求（是做强化学习还是做视觉验证？）做出正确的仿真器架构选型。</li>
+</ol>
+<hr />
+<h2 id="11">1.1 教程背景：从自动驾驶到通用具身智能</h2>
+<h3 id="111-agent-environment">1.1.1 定义的融合：Agent 与 Environment</h3>
+<p>传统上，自动驾驶（Autonomous Driving, AD）和机器人学（Robotics）是分开讨论的。但在仿真器的视角下，它们是同一个数学问题的不同参数设定：</p>
+<ul>
+<li><strong>Agent（智能体）</strong>：一个依据观测（Observation）输出动作（Action）的策略函数 $\pi(a|o)$。无论是 2 吨重的轿车还是 2kg 的机械臂，本质都是多刚体系统。</li>
+<li><strong>Environment（环境）</strong>：一个状态转移函数 $P(s_{t+1}|s_t, a_t)$。它可以是高速公路，也可以是厨房台面。</li>
+</ul>
+<p>随着 <strong>端到端（End-to-End）</strong> 模型的兴起，AD 和 Robotics 的界限正在消失。一个基于 Transformer 的 <strong>VLA（Vision-Language-Action）</strong> 模型（如 Google RT-2 或 Tesla FSD）试图用同一个神经网络架构解决所有具身问题。这对仿真器提出了统一的要求：<strong>物理的通用性</strong>与<strong>感知的真实性</strong>。</p>
+<h3 id="112">1.1.2 为什么我们需要“重新发明”仿真器？</h3>
+<p>现有的仿真器（如 CARLA, AirSim, PyBullet）各自解决了一部分问题，但面对新一代 AI 却显得力不从心：</p>
+<ol>
+<li><strong>游戏引擎的局限</strong>：基于 Unreal/Unity 的仿真器（如 CARLA）虽然画质尚可，但其渲染管线（Rasterization）与真实照片（Photorealism）仍有本质差异（Texture gap），且难以支持大规模并行的强化学习。</li>
+<li><strong>物理引擎的僵化</strong>：传统的刚体物理引擎（PhysX, Bullet）难以模拟柔性物体（衣物、流体）或复杂的轮胎-地面交互，且通常不可微分（Non-differentiable）。</li>
+<li><strong>数据生成的瓶颈</strong>：我们需要生成的是<strong>“带有逻辑的长尾场景”</strong>，而不是简单的机摆放物体。</li>
+</ol>
+<p>本教程将引导你从第一代规则驱动的仿真，走到基于 <strong>生成式 AI（Generative AI）</strong> 和 <strong>神经物理（Neural Physics）</strong> 的下一代仿真。</p>
+<hr />
+<h2 id="12">1.2 仿真器在研究与工程闭环中的角色</h2>
+<p>仿真器在现代 AI 开发管线（Pipeline）中扮演着“数据引擎”的角色，其价值体现在两个维度：<strong>覆盖率（Coverage）</strong> 与 <strong>安全性（Safety）</strong>。</p>
+<h3 id="121-the-long-tail-distribution">1.2.1 角色一：对抗长尾分布（The Long-tail Distribution）</h3>
+<p>现实世界的数据分布极度不平衡。99% 的驾驶时间都是在直路上无聊地行驶，而真正训练 AI 智能水平的是那 1% 的边缘场景（Corner Cases）。</p>
+<div class="codehilite"><pre><span></span><code><span class="err">概率密度</span><span class="w"> </span><span class="n">P</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+<span class="w">   </span><span class="o">^</span>
+<span class="w">   </span><span class="o">|</span><span class="w">  </span><span class="err">正常行驶</span><span class="w"> </span><span class="p">(</span><span class="err">高频，低价值</span><span class="p">)</span>
+<span class="w">   </span><span class="o">|</span><span class="w">  </span><span class="o">***********</span>
+<span class="w">   </span><span class="o">|</span><span class="w">  </span><span class="o">*</span><span class="w">         </span><span class="o">*</span>
+<span class="w">   </span><span class="o">|</span><span class="w">  </span><span class="o">*</span><span class="w">         </span><span class="o">*</span>
+<span class="w">   </span><span class="o">|</span><span class="w">  </span><span class="o">*</span><span class="w">         </span><span class="o">*</span><span class="w">          </span><span class="err">边缘场景</span><span class="w"> </span><span class="p">(</span><span class="err">低频，极高价值</span><span class="p">)</span>
+<span class="w">   </span><span class="o">|</span><span class="w">  </span><span class="o">*</span><span class="w">         </span><span class="o">*</span><span class="w">        </span><span class="p">.</span><span class="o">-----------------------</span><span class="p">.</span>
+<span class="w">   </span><span class="o">|</span><span class="w">  </span><span class="o">*</span><span class="w">         </span><span class="o">*</span><span class="w">        </span><span class="o">|</span><span class="w"> </span><span class="err">鬼探头</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="err">暴雨</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="err">传感器失效</span><span class="w"> </span><span class="o">|</span>
+<span class="w">   </span><span class="o">+--*---------*--------*-----------------------*-----&gt;</span><span class="w"> </span><span class="err">场景复杂度</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="err">危险度</span>
+</code></pre></div>
+
+<p>在现实中采集这 1% 的数据需要行驶数十亿英里。在仿真中，我们可以通过 <strong>程序化生成（Procedural Generation）</strong> 和 <strong>对抗生成（Adversarial Generation）</strong>，人为地将分布“拉平”，让 Agent 专门在困难模式下训练。</p>
+<p>这里涉及到一个统计学难题：<strong>马尔可夫遍历性（Markovian Ergodicity）</strong>。</p>
+<ul>
+<li><strong>问题</strong>：我们在仿真器里跑出的 100 万公里，能否代表现实世界的所有可能状态？</li>
+<li><strong>现实</strong>：通常不能。因为仿真器本身是现实的<strong>降维投影</strong>。如果仿真器的动力学模型不支持“车辆侧滑”，那么无论跑多久，Agent 都学不会救车。</li>
+</ul>
+<h3 id="122">1.2.2 角色二：闭环验证与反事实推理</h3>
+<p>除了训练，仿真更是验证工具。</p>
+<ul>
+<li><strong>开环评测（Open-loop）</strong>：用录制好的真实数据测试模型。缺点是模型的动作无法改变未来（比如模型决定刹车，但录像里的车还是往走了）。这会导致 <strong>协变量偏移（Covariate Shift）</strong>。</li>
+<li><strong>闭环评测（Closed-loop）</strong>：模型在仿真中拥有控制权。我们可以进行<strong>反事实推理</strong>：“如果那辆卡车突然变道，我的模型会撞吗？”</li>
+</ul>
+<hr />
+<h2 id="13-vla">1.3 面向端到端 / VLA 模型的仿真需求</h2>
+<p>这是本教程区别于传统文档的重点。新一代模型（End-to-End, VLA, World Models）对仿真提出了全新的需求。</p>
+<h3 id="131">1.3.1 从“状态向量”到“高维感知”</h3>
+<p>以前的 RL 算法（如 PPO 玩 PyBullet）输入的是 $[x, y, v_x, v_y]$ 这样的低维状态向量。
+现在的端到端模型输入的是 <strong>多视角视频流</strong> 或 <strong>点云</strong>。</p>
+<ul>
+<li><strong>挑战</strong>：仿真器必须具备极高的<strong>视觉保真度</strong>。如果仿真中的红绿灯光晕与现实不同，模型在现实中就会失效。</li>
+<li><strong>方案</strong>：这推动了从传统渲染（Rendering）向 <strong>神经渲染（Neural Rendering, e.g., NeRF, 3DGS）</strong> 的转变。</li>
+</ul>
+<h3 id="132">1.3.2 语言条件与具身交互</h3>
+<p>VLA 模型Vision-Language-Action）不仅看，还要“听”。</p>
+<ul>
+<li>指令：<code>"I am in a hurry, overtake that slow truck aggressively."</code></li>
+<li>这就要求仿真场景具有 <strong>语义（Semantics）</strong>。仿真器里的每一个物体（车辆、行人、路标）不仅要有碰撞体积，还要有可被大语言模型（LLM）理解的标签和属性。</li>
+<li><strong>Dreamer 与世界模型</strong>：像 Dreamer-v3 这样的算法会在内部学习一个世界模型。仿真器的任务是提供足够丰富、符合物理逻辑的因果链条，供这些模型去“学习世界的规律”。</li>
+</ul>
+<hr />
+<h2 id="14">1.4 教程总体结构与阅读路径</h2>
+<p>本教程分为三个部分，层层递进。</p>
+<h3 id="2-4">第一部分：基础与原理（第 2-4 章）</h3>
+<ul>
+<li><strong>核心思想</strong>：剥离华丽的图形界面，回到微积分和牛顿力学。</li>
+<li><strong>内容</strong>：<ul>
+<li><strong>第 2 章</strong>：仿真器发展史（从赛车游戏到数字孪生）。</li>
+<li><strong>第 3 章</strong>：动力学建模。怎么把 $F=ma$ 变成代码？什么是数值积分的稳定性？</li>
+<li><strong>第 4 章</strong>：<strong>高阶思想</strong>。我们将讨论 <strong>混沌（Chaos）</strong>——为什么完全确定的代码会产生不可预测的结果？讨论 <strong>欧拉视角 vs 拉格朗日视角</strong> 在车流模拟中的应用。</li>
+</ul>
+</li>
+</ul>
+<h3 id="5-7">第二部分：架构与工程（第 5-7 章）</h3>
+<ul>
+<li><strong>核心思想</strong>：如何构建一个像 CARLA 这样复杂的系统？</li>
+<li><strong>内容</strong>：<ul>
+<li><strong>第 5 章</strong>：以视觉为中心的场景构建。</li>
+<li><strong>第 6 章</strong>：CARLA 架构剖析（世界、传感器、Server-Client 模式）。</li>
+<li><strong>第 7 章</strong>：通用物理引擎（PyBullet, Isaac Gym）与并行仿真技术。</li>
+</ul>
+</li>
+</ul>
+<h3 id="8-10">第三部分：前沿与未来（第 8-10 章）</h3>
+<ul>
+<li><strong>核心思想</strong>：当图形学遇上深度学习。</li>
+<li><strong>内容</strong>：<ul>
+<li><strong>第 8 章</strong>：NeRF 与可微渲染仿真。</li>
+<li><strong>第 9 章</strong>：<strong>3D Gaussian Splatting (3DGS)</strong>——下一代高保真、实时仿真器。</li>
+<li><strong>第 10 章</strong>：面向 VLA/端到端模型的训练任务设计与 Sim2Real 策略。</li>
+</ul>
+</li>
+</ul>
+<p>::: tip 阅读建议</p>
+<ul>
+<li><strong>如果你是算法工程师</strong>：重点关注第 4 章（统计特性）、第 7 章（RL 环境）和第 10 章（评估指标）。</li>
+<li><strong>如果你是仿真开发人员</strong>：请通读第 3、5、6、9 章，掌握从刚体动力学到 3DGS 渲染的全栈技术。</li>
+<li><strong>如果你是研究员</strong>：第 8、9、10 章包含大量未解决的开放性问题（Open Problems）。
+:::</li>
+</ul>
+<hr />
+<h2 id="15">1.5 必须具备的思维模型</h2>
+<p>在进入具体技术细节前，请先在这个“思想沙盒”中预热几个关键概念。这些概念将贯穿全书。</p>
+<h3 id="151-chaos-sensitivity">1.5.1 混沌与初值敏感性 (Chaos &amp; Sensitivity)</h3>
+<p>自动驾驶仿真是一个典型的非线性动力系统。微小的浮点数误差（$10^{-16}$）经过几百个时间步的积分，可能导致一辆车在路口是“抢行”还是“让行”产生截然不同的结果。</p>
+<ul>
+<li><strong>结论</strong>：不要相信单次仿真的结果。仿真必须是统计性质的。</li>
+</ul>
+<h3 id="152-vs-eulerian-vs-lagrangian">1.5.2 欧拉 vs 拉格朗日 (Eulerian vs. Lagrangian)</h3>
+<p>在模拟交通流或人群时你有两种视角：</p>
+<ul>
+<li><strong>拉格朗日视角</strong>：跟踪每一辆车（微观仿真，Agent-based）。这是大多数自动驾驶仿真的做法。</li>
+<li><strong>欧拉视角</strong>：关注道路上某一点的流量密度（宏观仿真，Fluid-based）。这在交通规划中常见。</li>
+<li><strong>Mean Field Game</strong>：当 Agent 数量趋于无穷时，个体的随机性被平均化，这对理解大规模仿真（如 Isaac Gym 中的数千个 Agent）至关重要。</li>
+</ul>
+<h3 id="153-sim2real-gap">1.5.3 现实鸿沟 (Sim2Real Gap)</h3>
+<p>这是一个永恒的难题。它不仅包括 <strong>Appearance Gap</strong>（看起来不一样），还包括 <strong>Dynamics Gap</strong>（物理参数不一样）和 <strong>Content Gap</strong>（仿真里的行为模式太单一）。我们将讨论 Domain Randomization（域随机化）作为一种“暴力”但有效的对抗手段。</p>
+<hr />
+<h2 id="16">1.6 本章小结</h2>
+<ul>
+<li>仿真器正在从“验证工具”进化为“数据工厂”和“世界模型”。</li>
+<li>面向端到端 / VLA 模型，仿真器需要同时满足 <strong>高保真视觉</strong>（逼近照片）和 <strong>丰富语义交互</strong>（逼近人类常识）的双重标准。</li>
+<li>我们需要建立对 <strong>数值不稳定性</strong>、<strong>混沌效应</strong> 和 <strong>统计偏差</strong> 的敬畏之心，才能正确使用仿真器。</li>
+</ul>
+<hr />
+<h2 id="17">1.7 练习题</h2>
+<h3 id="_2">基础题</h3>
+<p><strong>Q1.1: 仿真器的分类学</strong>
+请分析以下三种“仿真”形式的优缺点，并填入表格（请在脑海中思考后查看提示）：</p>
+<ol>
+<li><strong>Log Replay (日志回放)</strong>：直接播放真实采集的传感器数据。</li>
+<li><strong>Game Engine Sim (游戏引擎仿真)</strong>：如 CARLA，人工建模的 3D 资产 + 刚体物理。</li>
+<li><strong>Neural Sim (神经仿真)</strong>：如基于 NeRF/3DGS 的场景重建 + 生成式视频预测。</li>
+</ol>
+<details>
+<summary>点击展开答案提示</summary>
+<p>| 特性 | Log Replay | Game Engine (CARLA) | Neural Sim (NeRF/3DGS) |</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">特性</th>
+<th style="text-align: left;">Log Replay</th>
+<th style="text-align: left;">Game Engine (CARLA)</th>
+<th style="text-align: left;">Neural Sim (NeRF/3DGS)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>视觉真实度</strong></td>
+<td style="text-align: left;"><strong>极高</strong> (真实照片)</td>
+<td style="text-align: left;">中/高 (有渲染感，Texture gap)</td>
+<td style="text-align: left;"><strong>极高</strong> (基于真实重建)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>物理交互性 (闭环)</strong></td>
+<td style="text-align: left;"><strong>无</strong> (不能偏离原轨迹)</td>
+<td style="text-align: left;"><strong>高</strong> (可自由碰撞、交互)</td>
+<td style="text-align: left;">中 (受限于神经物理的一致性)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>场景多样性</strong></td>
+<td style="text-align: left;">低 (受限于采集)</td>
+<td style="text-align: left;"><strong>极高</strong> (可程序化生成)</td>
+<td style="text-align: left;">中 (依赖采集数据进行编辑)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>E2E 模型训练价值</strong></td>
+<td style="text-align: left;">仅用于开环预训练</td>
+<td style="text-align: left;">用于策略学习 (RL/IL)</td>
+<td style="text-align: left;">下一代 Sim2Real 的核心</td>
+</tr>
+</tbody>
+</table>
+<p><strong>关键点</strong>：Log Replay 真实但不可动；Game Engine 可动但不真实；Neural Sim 试图兼得，但目前在物理一致性上仍有挑战。</p>
+</details>
+<p><strong>Q1.2: 协变量偏移 (Covariate Shift)</strong>
+在模仿学习（Imitation Learning）中，如果仅使用专家数据（Expert Demonstrations）进行训练，为什么 Agent 在仿真器中运行一段时间后通常会失败？请用“分布漂移”的概念解释。</p>
+<details>
+<summary>点击展开答案提示</summary>
+<p><strong>现象</strong>：
+训练数据（专家演示）通常只包含“完美的轨迹”（例如：始终在车道中心）。
+<strong>原因</strong>：</p>
+<ol>
+<li>在测试时，Agent 必然会产生微小的误差（Error），致状态偏离完美轨迹（比如偏离中心 5cm）。</li>
+<li>因为训练集中没有“偏离中心 5cm”的数据，模型不知道如何纠正（Correct），可能会做出错误的动作，导致偏离进一步扩大（比如偏离 10cm）。</li>
+<li>这种误差的累积使得 Agent 遇到的状态分布 $P_{test}(s)$ 逐渐偏离训练分布 $P_{train}(s)$，这就是协变量偏移。
+<strong>解决</strong>：
+需要在仿真中主动引入扰动（Perturbation）或使用 DAgger 等算法，收集“修正错误”的数据。</li>
+</ol>
+</details>
+<h3 id="_3">挑战题</h3>
+<p><strong>Q1.3: 遍历性破缺 (Ergodicity Breaking)</strong>
+假设你有一个基于规则的交通流仿真器，其中所有车辆都严格遵守交通规则（不超速、不压线）。你在这个仿真器里训练了一个端到端的自动驾驶模型，跑了 10 亿公里零事故。
+将这个模型部署到现实世界，它是否安全？请从 <strong>遍历性</strong> 和 <strong>支持集 (Support Set)</strong> 的角度分析。</p>
+<details>
+<summary>点击展开答案提示</summary>
+<p><strong>答案：不安全。</strong></p>
+<p><strong>分析</strong>：</p>
+<ol>
+<li><strong>遍历性破缺</strong>：现实世界的动力学系统是遍历的（理论上包含所有可能状态，包括违章、车祸、极端天气）。而这个仿真器的状态空间是现实世界的<strong>真子集</strong>。它人为切断了通向“违规/危险”状态的路径。</li>
+<li><strong>支持集 (Support Set)</strong>：训练数据的概率分布 $P_{sim}(x)$ 的支持集（即概率大于0的区域）远小于现实分布 $P_{real}(x)$ 的支持集。</li>
+<li><strong>后果</strong>：模型在 $P_{sim}$ 覆盖的区域内表现完美（Overfitting to safe rules），但在遇到现实中的激进驾驶或违章行为（属于 $P_{real} \setminus P_{sim}$ 区域）时，模型的行为是<strong>未定义</strong>的（Undefined Behavior），可能导致灾难性后果。</li>
+</ol>
+<p><strong>结论</strong>：一个好的仿真器必须能生成它“不想看到”的数据（即事故数据）。</p>
+</details>
+<p><strong>Q1.4: VLA 的 Grounding 问题</strong>
+设计一个思想实验：通过 CARLA 仿真器训练一个 VLA 模型，指令是 "Hit the brake if you see a red stop sign"。
+如果在仿真器中，"Stop Sign" 仅仅是一个红色的六边形纹理贴图（Texture），没有任何语义标签。</p>
+<ol>
+<li>纯视觉模型能学会吗？</li>
+<li>如果此时我们将纹理换成一个红色的六边形广告牌，模型会怎么做？</li>
+<li>这揭示了仿真器设计中的什么核心问题？</li>
+</ol>
+<details>
+<summary>点击展开答案提示</summary>
+<p><strong>分析</strong>：</p>
+<ol>
+<li><strong>纯视觉模型</strong>：可以通过大量数据学会“红色六边形 = 刹车”的关联统计。</li>
+<li><strong>对抗样本</strong>：遇到红色六边形广告牌，模型大概率会误刹车。</li>
+<li><strong>核心问题</strong>：<strong>Symbol Grounding (符号落地) 与 Causal Confusion (因果混淆)</strong>。<ul>
+<li>模型学到的是 <code>Pixel(Red Hexagon) -&gt; Action(Brake)</code> 的相关性，而不是 <code>Object(Stop Sign) -&gt; Meaning(Stop) -&gt; Action(Brake)</code> 的因果性。</li>
+<li><strong>仿真器设计启示</strong>：仿真器必须支持 <strong>因果干预 (Causal Intervention)</strong>。我们需要能够分别操纵物体的“视觉外观”和“功能语义”。例如，生成一个“蓝色的 Stop Sign”并强制规定它具有停车功能，或者生成一个“红色的六边形气球”并规定不用停车，以此强迫 VLA 模型学习真正的语义，而不仅仅是拟合像素统计量。</li>
+</ul>
+</li>
+</ol>
+</details>
+<hr />
+<h2 id="18-gotchas">1.8 常见陷阱与错误 (Gotchas)</h2>
+<h3 id="181-the-golden-run">1.8.1 "The Golden Run" 谬误</h3>
+<ul>
+<li><strong>现象</strong>：开发者调整随机种子，直到找到一次仿真运行，结果非常漂亮，然后把这个视频放在论文里。</li>
+<li><strong>问题</strong>：这被称为 Cherry-picking。在混沌系统中，单次运行没有任何统计意义。</li>
+<li><strong>Rule of Thumb</strong>：永远汇报多次运行的均值和方差。如果方差很大，说明你的策略或仿真环境不稳定。</li>
+</ul>
+<h3 id="182-delta-time">1.8.2 忽视时间步长 (Delta Time)</h3>
+<ul>
+<li><strong>现象</strong>：在 60FPS ($dt \approx 0.016s$) 下训练的模型，部署到 10Hz ($dt=0.1s$) 的真车系统上。</li>
+<li><strong>问题</strong>：控制律完全失效。积分误差和控制频率的不匹配会导致震荡。</li>
+<li><strong>Rule of Thumb</strong>：仿真必须模拟真实的<strong>传感器延迟 (Latency)</strong> 和 <strong>控制频率</strong>。在仿真中引入人为的系统延迟（System Lag）是 Sim2Real 的必修课。</li>
+</ul>
+<h3 id="183">1.8.3 视觉欺骗</h3>
+<ul>
+<li><strong>现象</strong>：在屏幕上看着仿真画面觉得“很真实”。</li>
+<li><strong>问题</strong>：人眼对光影敏感，但神经网络对纹理的高频噪声敏感。人眼看着真实的画面，卷积神经网络（CNN）可能看到的是满屏的锯齿（Aliasing）和伪影（Artifacts）。</li>
+<li><strong>Rule of Thumb</strong>：不要相信你的眼睛。使用感知网络的特征图分布距离（如 FID score）来衡量真实度。</li>
+</ul>
+            </article>
+            
+            <nav class="page-nav"><a href="index.html" class="nav-link prev">← 自动驾驶与具身智能仿真器教程（Markdown 版）</a><a href="chapter2.html" class="nav-link next">第 2 章 自动驾驶与具身智能仿真的发展脉络与世代划分 →</a></nav>
+        </main>
+    </div>
+</body>
+</html>

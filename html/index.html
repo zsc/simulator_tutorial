@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="./">
+    <title>自动驾驶与具身智能仿真器教程（Markdown 版）</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/highlight.css">
+    <script src="assets/script.js" defer></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: false,
+                packages: {'[+]': ['noerrors', 'ams']}
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {
+                load: ['[tex]/noerrors', '[tex]/ams']
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>目录</h3>
+                <button id="sidebar-toggle" class="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="sidebar-search-input" placeholder="搜索..." autocomplete="off">
+            </div>
+            <div id="tree-container">
+                <ul class="nav-list"><li class="active"><a href="index.html">自动驾驶与具身智能仿真器教程（Markdown 版）</a></li><li class=""><a href="chapter1.html">第 1 章 导论与整体结构</a></li><li class=""><a href="chapter2.html">第 2 章 自动驾驶与具身智能仿真的发展脉络与世代划分</a></li><li class=""><a href="chapter3.html">第 3 章 连续世界与动力学建模基础</a></li><li class=""><a href="chapter4.html">第 4 章 多体系统、混沌与统计化仿真思想</a></li><li class=""><a href="chapter5.html">第 5 章 场景、传感器与数据管线：以视觉为中心</a></li><li class=""><a href="chapter6.html">第 6 章：从 CARLA 出发的城市级仿真器设计</a></li><li class=""><a href="chapter7.html">第 7 章 多仿真器时代：从游戏引擎到数据回放与通用物理引擎</a></li><li class=""><a href="chapter8.html">[第 8 章 神经渲染仿真：从 NeRF 到混合管线](chapter8.md)</a></li><li class=""><a href="CLAUDE.html">Untitled</a></li></ul>
+            </div>
+        </nav>
+        
+        <main class="content">
+            <article>
+                <h1 id="markdown">自动驾驶与具身智能仿真器教程（Markdown 版）</h1>
+<h2 id="_1">章节总览</h2>
+<h3 id="1"><a href="chapter1.html">第 1 章 导论与整体结构</a></h3>
+<ul>
+<li><strong>1.1 教程背景：从自动驾驶到具身智能</strong></li>
+<li><strong>1.2 仿真器在研究与工程闭环中的角色</strong></li>
+<li>1.2.1 数据生成与长尾场景</li>
+<li>1.2.2 策略训练 / 调参与安全验证</li>
+<li><strong>1.3 面向端到端 / VLA 模型的仿真需求</strong></li>
+<li>1.3.1 纯视觉与多模态的差异</li>
+<li>1.3.2 语言条件任务与具身指令</li>
+<li><strong>1.4 教程总体结构与阅读路径</strong></li>
+<li>1.4.1 按“仿真器世代”阅读</li>
+<li>1.4.2 按“理论 → 工程实践”阅读</li>
+<li><strong>1.5 习题与参考答案说明</strong></li>
+<li>1.5.1 习题类型（推导、设计、代码框架）</li>
+<li>1.5.2 参考答案折叠格式规范</li>
+</ul>
+<hr />
+<h3 id="2"><a href="chapter2.html">第 2 章 自动驾驶与具身智能仿真的发展脉络与世代划分</a></h3>
+<blockquote>
+<p>包括 CARLA、PyBullet、Isaac Gym、“Learning to Run” 等代表性系统的“世代”视角。</p>
+</blockquote>
+<ul>
+<li><strong>2.1 真实世界试验的瓶颈与仿真动机</strong></li>
+<li>2.1.1 安全约束与法规限制</li>
+<li>2.1.2 长尾场景与极端情况</li>
+<li><strong>2.2 第一代：规则驱动的 2D / 简易 3D 仿真</strong></li>
+<li>2.2.1 早期赛车 / 路径跟踪仿真</li>
+<li>2.2.2 基于栅格 / 简化动力学的环境</li>
+<li><strong>2.3 第二代：游戏化驾驶仿真（TORCS 等）</strong></li>
+<li>2.3.1 “可玩游戏”到“可用仿真”的差异</li>
+<li>2.3.2 视觉与物理的局限</li>
+<li><strong>2.4 通用物理引擎与具身智能：PyBullet / MuJoCo 等</strong></li>
+<li>2.4.1 刚体、多关节与约束</li>
+<li>2.4.2 典型 locomotion / manipulation 任务</li>
+<li><strong>2.5 大规模并行强化学习仿真：Isaac Gym 等</strong></li>
+<li>2.5.1 GPU 并行物理与 end-to-end RL</li>
+<li>2.5.2 与自动驾驶仿真的共性与差异</li>
+<li><strong>2.6 生物力学与“Learning to Run” NIPS Challenge</strong></li>
+<li>2.6.1 OpenSim 弹性肌肉骨骼模型</li>
+<li>2.6.2 从 human locomotion 到具身智能</li>
+<li><strong>2.7 第三代：从 CARLA 开始的开源城市级仿真器</strong></li>
+<li>2.7.1 CARLA 的核心设计目标</li>
+<li>2.7.2 对学术界与工业界的影响</li>
+<li><strong>2.8 第四代：基于真实数据回放的仿真（log replay / re-simulation）</strong></li>
+<li>2.8.1 传感器日志回放</li>
+<li>2.8.2 真实轨迹 + 合成参与者</li>
+<li><strong>2.9 第五代：基于神经渲染与场景重建的仿真（NeRF / Neural Fields）</strong></li>
+<li>2.9.1 从多视图图像重建连续场景</li>
+<li>2.9.2 可编辑性与可控性挑战</li>
+<li><strong>2.10 第六代：基于 3D Gaussian Splatting (3DGS) 的高保真仿真器</strong></li>
+<li>2.10.1 3DGS 的特点与优势</li>
+<li>2.10.2 面向实时渲染与在线交互</li>
+<li><strong>2.11 纵向对比：视觉真实感、动力学真实性与计算成本</strong></li>
+<li><strong>2.12 本章习题与参考答案</strong></li>
+<li>历史时间线整理</li>
+<li>根据需求选择仿真器世代</li>
+</ul>
+<hr />
+<h3 id="3"><a href="chapter3.html">第 3 章 连续世界与动力学建模基础</a></h3>
+<blockquote>
+<p>不讲“怎么安装引擎”，只讲“世界如何随时间演化”。</p>
+</blockquote>
+<ul>
+<li><strong>3.1 车辆与机器人运动学：从单轨模型到多轴车辆</strong></li>
+<li>3.1.1 单轨（bicycle）模推导</li>
+<li>3.1.2 非完整约束与可控性</li>
+<li><strong>3.2 连续时间动力学与状态空间表示</strong></li>
+<li>3.2.1 状态向量、控制输入与扰动</li>
+<li>3.2.2 线性化与局部近似</li>
+<li><strong>3.3 数值积分方法：显式 / 隐式 Euler、Runge–Kutta 与稳定性</strong></li>
+<li>3.3.1 Euler 积分的优缺点</li>
+<li>3.3.2 RK4 与仿真精度</li>
+<li>3.3.3 刚性系统与稳定步长</li>
+<li><strong>3.4 碰撞与接触建模：刚体、软体与碰撞近似</strong></li>
+<li>3.4.1 碰撞检测：AABB / OBB / 凸多边形</li>
+<li>3.4.2 冲量法 vs 惩罚法（penalty）</li>
+<li>3.4.3 地面接触与悬挂近似</li>
+<li><strong>3.5 摩擦、轮胎模型与车辆可控性</strong></li>
+<li>3.5.1 库仑摩擦与粘滑转变</li>
+<li>3.5.2 Pacejka 轮胎模型概念</li>
+<li><strong>3.6 仿真精度 vs 实时性</strong></li>
+<li>3.6.1 固定步长 vs 自适应步长</li>
+<li>3.6.2 子步（sub-stepping）与多率积分</li>
+<li><strong>3.7 构建最小 2D 车辆仿真器（无图形界面）设计蓝图</strong></li>
+<li><strong>3.8 本章习题与推导练习</strong></li>
+<li>动力学方程推导题</li>
+<li>数值稳定性分析</li>
+<li>小型仿真器设计题</li>
+</ul>
+<hr />
+<h3 id="4"><a href="chapter4.html">第 4 章 多体系统、混沌与统计化仿真思想</a></h3>
+<blockquote>
+<p>专门触及：<strong>chaos、Euler vs. Lagrangian、mean field、Markovian Ergodicity</strong> 等思想。</p>
+</blockquote>
+<ul>
+<li><strong>4.1 动力系统、相空间与吸引子</strong></li>
+<li>4.1.1 相图与轨线</li>
+<li>4.1.2 稳定点、极限环与吸引子</li>
+<li><strong>4.2 交通系统中的混沌（chaos）与敏感性分析</strong></li>
+<li>4.2.1 初值敏感性示例</li>
+<li>4.2.2 车流模型中的混沌现象</li>
+<li><strong>4.3 欧拉视角 vs 拉格朗日视角（Euler vs. Lagrangian）</strong></li>
+<li>4.3.1 流体 / 人群 / 车流的两种描述方式</li>
+<li>4.3.2 仿真实现中的数据结构差异</li>
+<li><strong>4.4 平均场（mean field）近似与大规模多智能体仿真</strong></li>
+<li>4.4.1 从 N 体系统到平均场方程</li>
+<li>4.4.2 多智能体强化学习的 mean field 近似</li>
+<li><strong>4.5 马尔可夫性、混合性与马尔可夫遍历性（Markovian Ergodicity）</strong></li>
+<li>4.5.1 马尔可夫链与状态转移</li>
+<li>4.5.2 混合性与长期统计性质</li>
+<li>4.5.3 仿真采样与“跑久了就代表整体”的条件</li>
+<li><strong>4.6 微观仿真到宏观统计：交通流与群体行为</strong></li>
+<li>4.6.1 cell transmission / LWR 模型概念</li>
+<li>4.6.2 具身智能群体行为示例</li>
+<li><strong>4.7 本章习题与参考答案（含证明题）</strong></li>
+<li>简单混沌系统 Lyapunov 指数计算</li>
+<li>mean field 极限的定性证明</li>
+<li>Markov 链遍历性判断题</li>
+</ul>
+<hr />
+<h3 id="5"><a href="chapter5.html">第 5 章 场景、传感器与数据管线：以视觉为中心</a></h3>
+<blockquote>
+<p>以 <strong>RGB 视觉</strong> 为主，LiDAR 主要用于<strong>场景构建 / 重建</strong>。</p>
+</blockquote>
+<ul>
+<li><strong>5.1 场景图与地图：车道、拓扑与语义元素</strong></li>
+<li>5.1.1 车道级地图与拓扑图</li>
+<li>5.1.2 静态元素（路牌 / 红绿灯 / 护栏）</li>
+<li><strong>5.2 相机模型：针孔相机、畸变与多相机几何</strong></li>
+<li>5.2.1 内参与外参</li>
+<li>5.2.2 多相机 rig 与标定</li>
+<li><strong>5.3 光照、材质与天气：视觉仿真的关键因素</strong></li>
+<li>5.3.1 全局光照 vs 局部光照</li>
+<li>5.3.2 雨雪雾、夜间与逆光场景</li>
+<li><strong>5.4 LiDAR / Radar 在场景构建中的角色</strong></li>
+<li>5.4.1 从点云到 mesh / voxel</li>
+<li>5.4.2 静态场景建模 vs 在线感知</li>
+<li><strong>5.5 场景表征：mesh / voxel / BEV / occupancy / neural field</strong></li>
+<li>5.5.1 经典几何表征</li>
+<li>5.5.2 神经场景表示简介</li>
+<li><strong>5.6 数据生成管线：domain randomization 与合成-真实混合</strong></li>
+<li>5.6.1 几何、纹理与天气随机化</li>
+<li>5.6.2 合成 + 真实 fine-tuning 策略</li>
+<li><strong>5.7 面向端到端 / VLA 模型的标注与时序对齐</strong></li>
+<li>5.7.1 传感器时间同步</li>
+<li>5.7.2 语言指令与视觉帧对齐</li>
+<li><strong>5.8 本章习题与参考答案</strong></li>
+<li>标定推导题</li>
+<li>场景表征选择题</li>
+<li>数据管线设计题</li>
+</ul>
+<hr />
+<h3 id="6-carla"><a href="chapter6.html">第 6 章 从 CARLA 出发的城市级仿真器设计</a></h3>
+<blockquote>
+<p>以 <strong>CARLA 及其同代系统</strong> 为核心案例，不讲安装，只讲<strong>架构与设计权衡</strong>。</p>
+</blockquote>
+<ul>
+<li><strong>6.1 CARLA 体系结构概览：世界、客户端、传感器</strong></li>
+<li>6.1.1 服务器-客户端架构</li>
+<li>6.1.2 同步 vs 异步仿真</li>
+<li><strong>6.2 地图与路网建模：OpenDRIVE、车道级拓扑与信号系统</strong></li>
+<li>6.2.1 地图导入与解析</li>
+<li>6.2.2 交通信控制与优先级</li>
+<li><strong>6.3 参与者建模：车辆、行人、自行车与交通规则</strong></li>
+<li>6.3.1 行为树与规则系统</li>
+<li>6.3.2 场景配置与 traffic manager</li>
+<li><strong>6.4 动力学与控制接口：低层 vs 高层控制 API</strong></li>
+<li>6.4.1 油门 / 刹车 / 转向 vs 轨迹跟踪</li>
+<li>6.4.2 延迟与噪声建模</li>
+<li><strong>6.5 视觉传感器管线：RGB、深度、语义分割与实例分割</strong></li>
+<li>6.5.1 相机挂载与参数配置</li>
+<li>6.5.2 同步多传感器输出</li>
+<li><strong>6.6 任务建模：行为克隆、规划、强化学习与闭环评价</strong></li>
+<li>6.6.1 路线跟随与路口决策</li>
+<li>6.6.2 多维奖励与安全约束</li>
+<li><strong>6.7 基于 CARLA 的具身智能任务</strong></li>
+<li>6.7.1 视觉导航（point-goal / language-goal）</li>
+<li>6.7.2 简单操作任务（停车、靠边、U 型弯）</li>
+<li><strong>6.8 本章习题与案例分析</strong></li>
+<li>CARLA 场景配置设计题</li>
+<li>闭环任务指标设计题</li>
+</ul>
+<hr />
+<h3 id="7"><a href="chapter7.html">第 7 章 多仿真器时代：从游戏引擎到数据回放与通用物理引擎</a></h3>
+<blockquote>
+<p>横向对比 CARLA 一代之的各种仿真器，并纳入 <strong>PyBullet / Isaac Gym / Learning to Run</strong> 等具身智能平台。</p>
+</blockquote>
+<ul>
+<li><strong>7.1 典型仿真器横向对比</strong></li>
+<li>7.1.1 CARLA / LGSVL / AirSim（自动驾驶向）</li>
+<li>7.1.2 PyBullet / MuJoCo / Isaac Gym（通用具身向）</li>
+<li>7.1.3 “Learning to Run” 环境与生物力学仿真</li>
+<li><strong>7.2 游戏引擎驱动仿真：Unreal / Unity 渲染管线要点</strong></li>
+<li>7.2.1 前向渲染 vs 延迟渲染</li>
+<li>7.2.2 后处理与特效</li>
+<li><strong>7.3 真实数据回放仿真：log-replay 与 scenario replay</strong></li>
+<li>7.3.1 Replay 的同步与插值</li>
+<li>7.3.2 在真实轨迹上插入虚拟参与者</li>
+<li><strong>7.4 混合式仿真：真实轨迹 + 合成参与者 + 合成传感</strong></li>
+<li>7.4.1 真实背景 + 合成车辆</li>
+<li>7.4.2 真实相机轨迹 + 神经渲染</li>
+<li><strong>7.5 通用物理仿真到视觉仿真：从状态空间到相机图像</strong></li>
+<li>7.5.1 PyBullet / Isaac Gym 输出到渲染管线</li>
+<li>7.5.2 从“状态控制”到“像素控制”的过渡</li>
+<li><strong>7.6 仿真平台的扩展性：插件、脚本与自定义场</strong></li>
+<li>7.6.1 脚本接口与事件系统</li>
+<li>7.6.2 异构仿真器的统一调度</li>
+<li><strong>7.7 评估指标：覆盖度、多样性、极端场景与长尾</strong></li>
+<li>7.7.1 场景多样性度量</li>
+<li>7.7.2 极端 / 罕见事件生成</li>
+<li><strong>7.8 本章习题与设计练习</strong></li>
+<li>仿真器选型题</li>
+<li>混合仿真 pipeline 设计题</li>
+</ul>
+<hr />
+<h3 id="8-nerf"><a href="chapter8.html">第 8 章 神经渲染仿真：从 NeRF 到混合管线</a></h3>
+<blockquote>
+<p>从传统渲染迈向<strong>神经辐射场</strong>与<strong>可微仿真</strong>。</p>
+</blockquote>
+<ul>
+<li><strong>8.1 神经辐射场（NeRF）基本原理与渲染方程</strong></li>
+<li>8.1.1 密度与颜色场</li>
+<li>8.1.2 体渲染积分与采样</li>
+<li><strong>8.2 从多视图图像到可微场景表示</strong></li>
+<li>8.2.1 训练数据采集与位姿估计</li>
+<li>8.2.2 视角一致性与正则化</li>
+<li><strong>8.3 神经渲染在自动驾驶场景中的应用与挑战</strong></li>
+<li>8.3.1 城市街景的多尺度问题</li>
+<li>8.3.2 动态对象与遮挡</li>
+<li><strong>8.4 混合管线：几何（mesh / SDF）+ 神经纹理 / 辐射场</strong></li>
+<li>8.4.1 神经纹理贴图</li>
+<li>8.4.2 可编辑几何 + 神经外观</li>
+<li><strong>8.5 与统仿真器集成：可导仿真与策略学习</strong></li>
+<li>8.5.1 可导渲染对策略优化的帮助</li>
+<li>8.5.2 端到端微分管线的工程挑战</li>
+<li><strong>8.6 数据效率、可编辑性与在线更新</strong></li>
+<li>8.6.1 增量式神经场更新</li>
+<li>8.6.2 数据版本管理与一致性</li>
+<li><strong>8.7 本章习题与参考答案</strong></li>
+<li>NeRF 渲染公式推导</li>
+<li>神经渲染仿真 pipeline 设计题</li>
+</ul>
+<hr />
+<h3 id="9-3d-gaussian-splatting"><a href="chapter9.html">第 9 章 基于 3D Gaussian Splatting 的高保真仿真器</a></h3>
+<blockquote>
+<p>聚焦 <strong>3D Gaussian Splatting（3DGS）</strong>：从重建到端到端策略训练。</p>
+</blockquote>
+<ul>
+<li><strong>9.1 3D Gaussian Splatting（3DGS）核心思想</strong></li>
+<li>9.1.1 高斯体的空间分布</li>
+<li>9.1.2 屏幕空间 splatting 渲染</li>
+<li><strong>9.2 从多视图图像 / LiDAR 重建 3DGS 场景</strong></li>
+<li>9.2.1 初始点云与高斯初始化</li>
+<li>9.2.2 基于图片 / LiDAR 的联合优化</li>
+<li><strong>9.3 渲染管线：从点到高帧率图像</strong></li>
+<li>9.3.1 前向投影与深度排序</li>
+<li>9.3.2 实时性与 GPU 实现考量</li>
+<li><strong>9.4 动态场景与可编辑性：车辆、行人和可变结构</strong></li>
+<li>9.4.1 静态背景 + 动态对象的拆分</li>
+<li>9.4.2 动态高斯与骨骼变形</li>
+<li><strong>9.5 3DGS 与端到端视觉策略学习</strong></li>
+<li>9.5.1 数据生成与轨迹回放</li>
+<li>9.5.2 视角随机化与 domain randomization</li>
+<li><strong>9.6 3DGS 与 VLA 模型：语言条件场景与交互</strong></li>
+<li>9.6.1 文本条件场景编辑</li>
+<li>9.6.2 语言指令驱动的场景生成</li>
+<li><strong>9.7 3DGS 仿真与传统仿真的融合与迁移</strong></li>
+<li>9.7.1 3DGS + 物理引擎</li>
+<li>9.7.2 3DGS 场景中嵌入传统刚体对象</li>
+<li><strong>9.8 本章习题与参考答案</strong></li>
+<li>3DGS 渲染公式推导</li>
+<li>融合 LiDAR 的 3DGS 重建设计题</li>
+</ul>
+<hr />
+<h3 id="10-vla"><a href="chapter10.html">第 10 章 面向端到端 / VLA 模型的训练与评估仿真设计</a></h3>
+<blockquote>
+<p>从“仿真器怎么做”走向“用仿真器怎样支撑端到端 / VLA 模型”，并具体讨论 <strong>Dreamer-v1~v3</strong> 等世界模型方法。</p>
+</blockquote>
+<ul>
+<li><strong>10.1 端到端控制、世界模型与决策 Transformer 概述</strong></li>
+<li>10.1.1 感知-规划-控制 vs 端到端</li>
+<li>10.1.2 世界模型与虚拟 roll-out</li>
+<li>10.1.3 Dreamer-v1 / v2 / v3：从潜空间世界模型到连续控制</li>
+<li><strong>10.2 VLA 模型：指令、感知与动作空间设计</strong></li>
+<li>10.2.1 语言输入形式（导航指令 / 高层目标）</li>
+<li>10.2.2 动作空间（离散 / 连续 / 混合）</li>
+<li><strong>10.3 仿真任务设计：curriculum、domain randomization 与任务图</strong></li>
+<li>10.3.1 从简单到复杂的课程学习</li>
+<li>10.3.2 任务图（task graph）与场景图</li>
+<li><strong>10.4 仿真到真实（Sim2Real）：不变性归纳偏置与对抗训练</strong></li>
+<li>10.4.1 视觉 domain gap 缓解</li>
+<li>10.4.2 对抗扰动与鲁棒性训练</li>
+<li><strong>10.5 评估与基准：闭环指标与统计显著性</strong></li>
+<li>10.5.1 Route completion / infraction 等指标</li>
+<li>10.5.2 采样数量与 Markovian Ergodicity 的联系</li>
+<li><strong>10.6 从自动驾驶扩展到通用具身智能</strong></li>
+<li>10.6.1 室内导航与操作任务</li>
+<li>10.6.2 多机器人、多具身体系统</li>
+<li><strong>10.7 全书综合习题与项目建议</strong></li>
+<li>10.7.1 设计一个小型端到端仿真实验（可选 3DGS / CARLA / PyBullet）</li>
+<li>10.7.2 计一个 3DGS + 传统物理混合仿真项目</li>
+</ul>
+<hr />
+<h3 id="11-chapter11md">第 11 章 学习型 / 可微分仿真器：从显式物理到隐式世界模型（<code>chapter11.md</code>）</h3>
+<ul>
+<li>11.1 为什么要可微 / 可学习的仿真器？  </li>
+<li>11.1.1 传统仿真器的“黑箱”局限  </li>
+<li>11.1.2 端到端训练对梯度的需求  </li>
+<li>
+<p>11.1.3 从显式动力学到隐式世界模型</p>
+</li>
+<li>
+<p>11.2 参数可学习的物理模型  </p>
+</li>
+<li>11.2.1 不确定物理参数：质量、摩擦、阻尼等  </li>
+<li>11.2.2 基于最小二乘 / 最大似然的参数估计  </li>
+<li>
+<p>11.2.3 物理参数 + 神经网络残差（residual dynamics）</p>
+</li>
+<li>
+<p>11.3 可微分物理（Differentiable Physics）基础  </p>
+</li>
+<li>11.3.1 将积分器写成可微算子  </li>
+<li>11.3.2 反向传播中的时间展开与内存问题  </li>
+<li>
+<p>11.3.3 隐式微分与 adjoint method 直观理解</p>
+</li>
+<li>
+<p>11.4 学习型动力学与世界模型  </p>
+</li>
+<li>11.4.1 从直接拟合 $\dot{x} = f_\theta(x, u)$ 到潜空间动力学  </li>
+<li>11.4.2 PlaNet / Dreamer 范式回顾（接第 9 章内容）  </li>
+<li>
+<p>11.4.3 显式物理 + 潜在世界模型的混合架构</p>
+</li>
+<li>
+<p>11.5 用可微仿真做“反向”场景生成  </p>
+</li>
+<li>11.5.1 对目标行为求导：从终态反推初始条件  </li>
+<li>11.5.2 对抗场景生成中的梯度信号  </li>
+<li>
+<p>11.5.3 与 chaos / Ergodicity 的关系：局部梯度 vs 全局统计</p>
+</li>
+<li>
+<p>11.6 计算与数值问题  </p>
+</li>
+<li>11.6.1 爆炸 / 消失梯度与长时间地平线  </li>
+<li>11.6.2 随机性与不可微事件（碰撞、切换）  </li>
+<li>
+<p>11.6.3 近似梯度与 REINFORCE / score function 方法</p>
+</li>
+<li>
+<p>11.7 在自动驾驶 / 具身智能中的应用构想  </p>
+</li>
+<li>11.7.1 端到端控制的可微仿真微调  </li>
+<li>11.7.2 使用可微仿真做 Sim2Real 参数自适应  </li>
+<li>
+<p>11.7.3 将 3DGS / NeRF 视为可微观测模型</p>
+</li>
+<li>
+<p>11.8 习题与思考（十一，含折叠答案）  </p>
+</li>
+<li>11.8.1 为一个简单离散时间系统写出可微积分器  </li>
+<li>11.8.2 推导一个“物理参数 + 残差”模型的训练目标  </li>
+<li>11.8.3 设计一个可微仿真驱动的对抗场景生成实验（只需设计，不写代码）  </li>
+</ul>
+<hr />
+<h3 id="12-chapter12md">第 12 章 仿真校准、验证与现对齐（<code>chapter12.md</code>）</h3>
+<ul>
+<li>12.1 仿真–现实差距（Sim2Real Gap）的多维度  </li>
+<li>12.1.1 几何与地图差距  </li>
+<li>12.1.2 动力学与行为差距  </li>
+<li>
+<p>12.1.3 观测（外观 / 噪声）差距</p>
+</li>
+<li>
+<p>12.2 参数标定与校准  </p>
+</li>
+<li>12.2.1 使用真实轨迹估计车辆动力学参数  </li>
+<li>12.2.2 利用交通流数据标定行为模型（IDM / MOBIL）  </li>
+<li>
+<p>12.2.3 LiDAR / 相机仿真参数与现实传感器的对齐</p>
+</li>
+<li>
+<p>12.3 行为分布的对比与统计检验  </p>
+</li>
+<li>12.3.1 速度分布、加速度分布与车头时距分布  </li>
+<li>12.3.2 使用 KL / Wasserstein 等距离度量分布差异  </li>
+<li>
+<p>12.3.3 A/B 测试与显著性：样本数量如何确定？</p>
+</li>
+<li>
+<p>12.4 场景覆盖度与长尾评估  </p>
+</li>
+<li>12.4.1 使用场景 embedding / clustering 衡量多样性  </li>
+<li>12.4.2 罕见事件的频率与严重程度标度  </li>
+<li>
+<p>12.4.3 与 Markovian Ergodicity 的关系：采样轨迹长度充分吗？</p>
+</li>
+<li>
+<p>12.5 闭环验证：在真实 log 上回放策略  </p>
+</li>
+<li>12.5.1 纯回放（non-reactive replay）的限  </li>
+<li>12.5.2 reactive replay 与“替换自车”方法  </li>
+<li>
+<p>12.5.3 将 log 回放与自建仿真结合</p>
+</li>
+<li>
+<p>12.6 校准流程中的工程实践  </p>
+</li>
+<li>12.6.1 参数版本管理与配置管理  </li>
+<li>12.6.2 可视化工具：对齐曲线与分布  </li>
+<li>
+<p>12.6.3 自动化回归测试与 nightly 仿真套件</p>
+</li>
+<li>
+<p>12.7 习题与思考（十二，含折叠答案）  </p>
+</li>
+<li>12.7.1 为一个简化车流模型设计“现实对齐”指标集合  </li>
+<li>12.7.2 给定真实速度直方图，设计一个仿真校准的损失函数  </li>
+<li>12.7.3 讨论在存在混沌与非遍历性的系统中，统计校准的难点  </li>
+</ul>
+<hr />
+<h3 id="13-chapter13md">第 13 章 工程化训练管线与大规模基础模型（<code>chapter13.md</code>）</h3>
+<ul>
+<li>13.1 从仿真到数据：数据生成管线总览  </li>
+<li>13.1.1 任务定义 → 场景采样 → 轨迹生成 → 数据落盘  </li>
+<li>13.1.2 元信息：地图版本、仿真配置与 Agent 行为参数  </li>
+<li>
+<p>13.1.3 真实数据与仿真数据的混合存储格式</p>
+</li>
+<li>
+<p>13.2 分布式仿真与采样基础设施  </p>
+</li>
+<li>13.2.1 多进程 / 多机器仿真调度  </li>
+<li>13.2.2 任务队列、优先级与资源隔离  </li>
+<li>
+<p>13.2.3 采样监控：场景覆盖度与失败率</p>
+</li>
+<li>
+<p>13.3 面向端到端 / VLA 的数据组织  </p>
+</li>
+<li>13.3.1 视频片段 + 语言指令 + 动作序列格式  </li>
+<li>13.3.2 长序列截断与窗口化策略  </li>
+<li>
+<p>13.3.3 hierarchy：episode / scene / token 三个层级</p>
+</li>
+<li>
+<p>13.4 大规模自监督与多任务预训练  </p>
+</li>
+<li>13.4.1 纯视觉自监督任务（预测未来帧、遮挡重建等）  </li>
+<li>13.4.2 视觉–语言对齐（描述轨迹、解释决策）  </li>
+<li>
+<p>13.4.3 与 Dreamer 类世界模型的预训练互补</p>
+</li>
+<li>
+<p>13.5 强化学习训练管线  </p>
+</li>
+<li>13.5.1 on-policy vs off-policy 在仿真中的实践差异  </li>
+<li>13.5.2 replay buffer 设计与多任务混合  </li>
+<li>
+<p>13.5.3 curriculum / 自动难度调整（auto-curriculum）</p>
+</li>
+<li>
+<p>13.6 MLOps 与持续评测  </p>
+</li>
+<li>13.6.1 模型版本管理与实验追踪  </li>
+<li>13.6.2 持续集成：每次改动都跑一套仿真 benchmark  </li>
+<li>
+<p>13.6.3 线上事件回流：从真实事故到仿真假设检验</p>
+</li>
+<li>
+<p>13.7 习题与思考（十三，含折叠答案）  </p>
+</li>
+<li>13.7.1 设计一个“从仿真生成 → 训练 → 评测”的最小管线  </li>
+<li>13.7.2 比较“先仿真预训练再真实微调”和“只用真实数据”的优缺点  </li>
+<li>13.7.3 针对 VLA 模型，设计一个包含语言的 curriculum 策略  </li>
+</ul>
+<hr />
+<h3 id="14-chapter14md">第 14 章 综合项目、案例研究与学习路线（<code>chapter14.md</code>）</h3>
+<ul>
+<li>14.1 综合项目一：最小自动驾驶仿真器  </li>
+<li>14.1.1 需求：单车道 / 简单交叉口 / 纯视觉  </li>
+<li>14.1.2 世界建模、动力学与观测模块划分  </li>
+<li>
+<p>14.1.3 端到端控制基准（行为克隆 / 简单 RL）</p>
+</li>
+<li>
+<p>14.2 综合项目二：CARLA + 3DGS 混合仿真  </p>
+</li>
+<li>14.2.1 用真实数据重建 3DGS 场景作为背景  </li>
+<li>14.2.2 在 3DGS 场景中嵌入可控车辆与行人  </li>
+<li>
+<p>14.2.3 用该混合场景训练 Dreamer 风格世界模型</p>
+</li>
+<li>
+<p>14.3 综合项目三：VLA 导航与自然语言任务  </p>
+</li>
+<li>14.3.1 任务设计：语言指令 + 连续视觉观测  </li>
+<li>14.3.2 仿真器中语言标注与事件对齐  </li>
+<li>
+<p>14.3.3 评价指标：任务完成率、语言遵从度等</p>
+</li>
+<li>
+<p>14.4 学习路线与建议  </p>
+</li>
+<li>14.4.1 数学与物理基础推荐顺序  </li>
+<li>14.4.2 仿真器 / RL / 世界模型 / 神经渲染的交叉学习  </li>
+<li>
+<p>14.4.3 如何从“只会用仿真器”走向“会设计仿真器”</p>
+</li>
+<li>
+<p>14.5 文献与项目阅读清单  </p>
+</li>
+<li>14.5.1 经典自动驾驶仿真论文与平台  </li>
+<li>14.5.2 Dreamer / world model / VLA 方向代表性工作  </li>
+<li>
+<p>14.5.3 NeRF / 3DGS / differentiable physics 文献脉络</p>
+</li>
+<li>
+<p>14.6 开放问题与未来方向  </p>
+</li>
+<li>14.6.1 完全学习型仿真器 vs 物理先验  </li>
+<li>14.6.2 混沌系统中的可靠评测与安全保证  </li>
+<li>
+<p>14.6.3 端到端具身基础模型与“通用仿真世界”</p>
+</li>
+<li>
+<p>14.7 终章习题与思考（十四，含折叠答案）  </p>
+</li>
+<li>14.7.1 设计你理想中的“下一代自动驾驶 / 具身仿真世界”  </li>
+<li>14.7.2 结合本书所有章节，为自己制定一条 6–12 个月的学习路线  </li>
+<li>14.7.3 选一个开放问题，写一页纸的研究 proposal 框架  </li>
+</ul>
+            </article>
+            
+            <nav class="page-nav"><a href="chapter1.html" class="nav-link next">第 1 章 导论与整体结构 →</a></nav>
+        </main>
+    </div>
+</body>
+</html>
