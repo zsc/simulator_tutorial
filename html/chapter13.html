@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="./">
+    <title>第 13 章 工程化训练管线与大规模基础模型</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/highlight.css">
+    <script src="assets/script.js" defer></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: false,
+                packages: {'[+]': ['noerrors', 'ams']}
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {
+                load: ['[tex]/noerrors', '[tex]/ams']
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>目录</h3>
+                <button id="sidebar-toggle" class="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="sidebar-search-input" placeholder="搜索..." autocomplete="off">
+            </div>
+            <div id="tree-container">
+                <nav class="tree-nav" role="tree">
+                    <div class="tree-item " >
+                        <a href="index.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">自动驾驶与具身智能仿真器教程（Markdown 版）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter1.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 1 章 导论与整体结构</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter2.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 2 章 自动驾驶与具身智能仿真的发展脉络与世代划分</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter3.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 3 章 连续世界与动力学建模基础</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter4.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 4 章 多体系统、混沌与统计化仿真思想</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter5.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 5 章 场景、传感器与数据管线：以视觉为中心</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter6.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 6 章：从 CARLA 出发的城市级仿真器设计</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter7.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 7 章 多仿真器时代：从游戏引擎到数据回放与通用物理引擎</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter8.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">[第 8 章 神经渲染仿真：从 NeRF 到混合管线](chapter8.md)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter9.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">[第 9 章] 基于 3D Gaussian Splatting (3DGS) 的高保真仿真器</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter10.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 10 章 面向端到端 / VLA 模型的训练与评估仿真设计</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter11.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 11 章 学习型 / 可微分仿真器：从显式物理到隐式世界模型</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter12.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 12 章 仿真校准、验证与现实对齐 (Simulation Calibration, Verification, and Reality Alignment)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item active" >
+                        <a href="chapter13.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 13 章 工程化训练管线与大规模基础模型</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter14.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 14 章 综合项目、案例研究与学习路线</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="CLAUDE.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Untitled</span>
+                        </a>
+                    </div>
+                </nav>
+            </div>
+        </nav>
+        
+        <main class="content">
+            <article>
+                <h1 id="13">第 13 章 工程化训练管线与大规模基础模型</h1>
+<h2 id="130">13.0 开篇与学习目标</h2>
+<p>在学术界的小型实验中，我们习惯于“边跑仿真边看窗口”。但在工业界的大规模模型训练中，仿真器通常以“无头（Headless）”模式运行在数千个容器中，像发电厂一样源源不断地输出经验数据（Experience）。</p>
+<p>随着模型参数量从 ResNet 时代的百万级增长到 Transformer 时代的十亿/百亿级（如 RT-2, GPT-4V 驱动的驾驶模型），数据饥渴成为了核心瓶颈。如何让仿真器的产出速度跟上 H100 GPU 集群的吞吐速度？如何管理 PB 级别的多模态数据？如何利用仿真器独有的“上帝视角”进行特权学习（Privileged Learning）？</p>
+<p><strong>本章学习目标</strong>：</p>
+<ol>
+<li><strong>架构设计</strong>：理解“存算分离”与“异步采样”在分布式仿真中的应用。</li>
+<li><strong>数据工程</strong>：掌握面向 VLA 模型的多模态数据格式（WebDataset, TFRecord 等）与时序对齐策略。</li>
+<li><strong>训练范式</strong>：区分并掌握预训练（Pre-training）、模仿学习（BC）与强化学习（RL）对仿真管线的不同需求。</li>
+<li><strong>特权蒸馏</strong>：学习如何利用仿真器提供的 Ground Truth（如光流、语义、未来轨迹）辅助模型训练。</li>
+<li><strong>MLOps 闭环</strong>：建立从“真实事故”到“仿真重现”再到“模型迭代”的自动化飞轮。</li>
+</ol>
+<hr />
+<h2 id="131-data-factory-paradigm">13.1 从仿真到数据：数据工厂范式 (Data Factory Paradigm)</h2>
+<p>仿真器不再仅仅是一个验证工具，它是代码定义的数据集（Dataset as Code）。</p>
+<h3 id="1311-vs">13.1.1 静态数据集生成 vs. 动态交互流</h3>
+<p>根据训练目标不同，仿真管线分为两种截然不同的模式：</p>
+<ol>
+<li>
+<p><strong>离线数据集生成（Offline Data Generation）</strong>：</p>
+<ul>
+<li><strong>目标</strong>：模仿学习（Behavior Cloning）、视觉预训练、离线强化学习（Offline RL）。</li>
+<li><strong>特点</strong>：追求数据的<strong>覆盖度（Coverage）</strong>和<strong>质量</strong>。可以牺牲实时性，开启最高画质（Ray Tracing），每秒仅生成 1 帧也没关系。</li>
+<li><strong>产物</strong>：持久化存储在硬盘上的巨型文件（TB/PB 级）。</li>
+</ul>
+</li>
+<li>
+<p><strong>在线交互流（Online Interaction Stream）</strong>：</p>
+<ul>
+<li><strong>目标</strong>：在线强化学习（PPO, SAC）、策略评估。</li>
+<li><strong>特点</strong>：追求<strong>吞吐量（Throughput/FPS）</strong>。通常降低渲染画质，甚至只使用线框或语义图，要求单核能跑 100+ FPS。</li>
+<li><strong>产物</strong>：暂存在内存（RAM）或高缓存（Redis）中的瞬时经验，用完即弃（On-policy）或短期复用（Replay Buffer）。</li>
+</ul>
+</li>
+</ol>
+<h3 id="1312">13.1.2 数据流水线架构</h3>
+<p>一个成熟的数据工厂包含以下环节：</p>
+<div class="codehilite"><pre><span></span><code>[ 任务调度器 (Kubernetes/Slurm) ]
+       | 分发种子(Seeds)与配置(Config)
+       v
++-----------------------+      +-----------------------+
+|  Sim Node A (CPU/GPU) |      |  Sim Node B (CPU/GPU) |
+| +-------------------+ |      | +-------------------+ |
+| | Physics Engine    | |      | | Physics Engine    | |
+| +---------+---------+ |      | +---------+---------+ |
+|           | State     |      |           |           |
+| +---------v---------+ |      | +---------v---------+ |
+| | Rendering (Headless)|      | | Rendering         | |
+| +---------+---------+ |      | +---------+---------+ |
+|           | Pixels    |      |           |           |
+| +---------v---------+ |      | +---------v---------+ |
+| | Sensor Post-proc  | |      | | Sensor Post-proc  | |
+| | (Noise, Dropouts) | |      | |                   | |
+| +---------+---------+ |      | +---------+---------+ |
++-----------+-----------+      +-----------+-----------+
+            |                        |
+            | (gRPC / ZeroMQ / Shared Memory)
+            v
++-----------------------------------------------------+
+|              Data Aggregator / Buffer               |
+|  (Sharding, Compression, Alignment, Tokenization)   |
++-----------------------------------------------------+
+            |
+            v
+   [ Distributed Storage / Training Cluster ]
+</code></pre></div>
+
+<blockquote>
+<p><strong>Rule of Thumb (经验法则)</strong>：
+<strong>不要存储 BMP/PNG 序列。</strong>
+对于大规模数据集，碎文件（Millions of small files）是文件系统的噩梦。应使用 <strong>WebDataset (基于 tar)</strong>、<strong>TFRecord</strong>, <strong>Parquet</strong> 或 <strong>HDF5</strong> 等容器格式，将数千帧打包成一个大文件（Shard），以确保持续的顺序读取吞吐量。</p>
+</blockquote>
+<hr />
+<h2 id="132">13.2 分布式仿真基础设施</h2>
+<h3 id="1321">13.2.1 资源解耦与异构计算</h3>
+<p>仿真与训练对硬件的需求截然不同：</p>
+<ul>
+<li><strong>训练 (Learner)</strong>：它是 <strong>GPU Bound</strong> 的，需要 H100/A100 及其巨大的显存带宽。</li>
+<li><strong>仿真 (Actor/Worker)</strong>：<ul>
+<li><strong>物理</strong>：是 <strong>CPU Bound</strong> 的（通常是单核串行计算）。</li>
+<li><strong>渲染</strong>：是 <strong>GPU Bound</strong>，但仅需消费级显卡（FP32 精度要求低，不需要 Tensor Core）。</li>
+</ul>
+</li>
+</ul>
+<p><strong>最佳实践</strong>：不要在昂贵的训练节点上跑仿真。建立一个低成本的仿真集群（大量 CPU 核 + 廉价 GPU），通过高速网络将数据推送到训练集群。</p>
+<h3 id="1322-vs">13.2.2 同步 vs. 异步架构</h3>
+<p>在大规模并行中，必须选择同步策略：</p>
+<ol>
+<li><strong>完全同步 (Sync)</strong>：<ul>
+<li>所有 1000 个环境必须都跑完第 $t$ 步，才能进行第 $t+1$ 步。</li>
+<li><em>缺点</em>：受限于“最慢的那个环境”（Straggler Problem）。如果一个环境因为碰撞解算卡顿，整个集群都要等待。</li>
+</ul>
+</li>
+<li><strong>异步 (Async)</strong>：<ul>
+<li>每个环境按自己的节奏跑，产生数据就推入队列。</li>
+<li><em>优点</em>：利用率 100%。</li>
+<li><em>缺点</em>：会导致 <strong>Policy Lag</strong>（策略滞后）。Learner 正在更新第 $N$ 版策略，但收到的数据可能来自第 $N-5$ 版策略生成的。需要通过 V-Trace 等算法进行修正。</li>
+</ul>
+</li>
+</ol>
+<h3 id="1323">13.2.3 容错与僵尸进程管理</h3>
+<p>当并发数达到 10,000+ 时，<strong>不仅仿真器会崩，显卡驱动都会崩</strong>。</p>
+<ul>
+<li><strong>看门狗 (Watchdog)</strong>：监控每个 Worker 的心跳。如果 30秒无数据产出，直接 <code>kill -9</code> 并重启容器。</li>
+<li><strong>资源隔离</strong>：使用 Docker/Podman 限制每个仿真实例的内存。仿真器常见内存泄漏（Memory Leak），必须设置内存上限（OOM Kill）以保护宿主机。</li>
+<li><strong>无状态设计</strong>：任何一个仿真实例崩溃不应影响整体训练，只需从新的种子重新启动即可。</li>
+</ul>
+<hr />
+<h2 id="133-vla">13.3 面向端到端 / VLA 的数据组织</h2>
+<p>具身智能模型（VLA）的数据不再是简单的 $(s, a, r, s')$，而是复杂的<strong>多模态序列</strong>。</p>
+<h3 id="1331-temporal-alignment">13.3.1 多模态时序对齐 (Temporal Alignment)</h3>
+<p>仿真器中的传感器往往有不同的频率：</p>
+<ul>
+<li>LiDAR: 10Hz (100ms/帧)</li>
+<li>Camera: 30Hz (33ms/帧)</li>
+<li>IMU/Odometry: 100Hz (10ms/帧)</li>
+</ul>
+<p>在生成数据时，必须定义<strong>逻辑帧（Logical Frame）</strong>的概念。通常以频率最低的主传感器（如 LiDAR 或主相机）为基准，对其他高频数据进行积分或降采样，对低频数据进行插值，确保写入磁盘的数据在时间戳上是对齐的。</p>
+<h3 id="1332-l-v-a">13.3.2 语言-视觉-动作 (L-V-A) 三元组</h3>
+<p>对于 VLA 模型（如基于 RT-2 或 GPT-4V 架构），数据需要包含语言指令。仿真器如何生成语言？</p>
+<ol>
+<li><strong>模板生成</strong>：<code>f"Go to {object_name}"</code>。简单但缺乏多样性。</li>
+<li><strong>场景图转文本</strong>：利用仿真器的 Scene Graph，提取物体关系，通过 LLM API 改写成自然语言。<ul>
+<li><em>Sim State</em>: <code>Agent closer to Red_Car than Blue_Truck</code></li>
+<li><em>LLM Output</em>: "Watch out for the red car on your right, it's closer than the truck."</li>
+</ul>
+</li>
+<li><strong>事后描述 (Hindsight Labeling)</strong>：先让 agent 随机跑或由专家跑一段轨迹，分析其终点或行为，然后生成一条指令来描述刚才发生的动作（“I just performed a U-turn”）。这对于训练指令跟随非常有效。</li>
+</ol>
+<h3 id="1333">13.3.3 数据层级结构</h3>
+<p>建议采用如下的 HDF5/Parquet 结构：</p>
+<div class="codehilite"><pre><span></span><code><span class="n">dataset</span><span class="o">/</span>
+<span class="err">├──</span> <span class="n">metadata</span><span class="o">.</span><span class="n">json</span>  <span class="c1"># 仿真器版本、地图hash、传感器配置</span>
+<span class="err">├──</span> <span class="n">episode_0001</span><span class="o">/</span>
+<span class="err">│</span>   <span class="err">├──</span> <span class="n">attributes</span><span class="o">.</span><span class="n">json</span> <span class="c1"># 天气:Rain, 时间:Noon, 难度:Hard, Seed:12345</span>
+<span class="err">│</span>   <span class="err">├──</span> <span class="n">instruction</span><span class="o">.</span><span class="n">txt</span> <span class="c1"># &quot;Turn left at the intersection.&quot;</span>
+<span class="err">│</span>   <span class="err">├──</span> <span class="n">time</span><span class="o">.</span><span class="n">npy</span>        <span class="c1"># [T,] timestamps</span>
+<span class="err">│</span>   <span class="err">├──</span> <span class="n">control</span><span class="o">.</span><span class="n">npy</span>     <span class="c1"># [T, 2] (steer, throttle)</span>
+<span class="err">│</span>   <span class="err">├──</span> <span class="n">state</span><span class="o">.</span><span class="n">npy</span>       <span class="c1"># [T, 6] (x, y, z, roll, pitch, yaw) - GT</span>
+<span class="err">│</span>   <span class="err">├──</span> <span class="n">streams</span><span class="o">/</span>
+<span class="err">│</span>   <span class="err">│</span>   <span class="err">├──</span> <span class="n">camera_front</span><span class="o">.</span><span class="n">mp4</span>  <span class="c1"># 视频流比逐帧图片更省空间</span>
+<span class="err">│</span>   <span class="err">│</span>   <span class="err">├──</span> <span class="n">lidar_top</span><span class="o">.</span><span class="n">bin</span>     <span class="c1"># 压缩点云</span>
+</code></pre></div>
+
+<hr />
+<h2 id="134">13.4 大规模自监督与特权学习</h2>
+<p>仿真器最大的优势在于：它不仅提供观测（Observation），还提供<strong>特权信息（Privileged Information）</strong>。</p>
+<h3 id="1341-teacher-student-distillation">13.4.1 教师-学生蒸馏 (Teacher-Student Distillation)</h3>
+<ul>
+<li><strong>Teacher Model</strong>：在训练阶段，允许模型访问仿真器的绝对真值（GT），包括：周围车辆的精确位置、速度、地图导航网格（NavMesh）、其它车辆的意图、不可见区域的物体。<ul>
+<li>输入：<code>Obs + Privileged_State</code></li>
+<li>学习目标：最优控制策略。</li>
+</ul>
+</li>
+<li><strong>Student Model</strong>：在部署阶段（或第二阶段训练），仅允许访问传感器数据。<ul>
+<li>输入：<code>Camera + Lidar</code></li>
+<li>学习目标：模仿 Teacher 的行为，并对齐 Feature Map。</li>
+</ul>
+</li>
+<li><strong>优势</strong>：Teacher 极其容易训练（近似状态输入），Student 通过模仿 Teacher 避免了直接从高维像素空间探索策略的困难。</li>
+</ul>
+<h3 id="1342-auxiliary-tasks">13.4.2 辅助任务 (Auxiliary Tasks)</h3>
+<p>利用仿真器的免费标签，让视觉编码器（Backbone）同时预测辅助信息，以加速收敛：</p>
+<ul>
+<li><strong>深度/光流预测</strong>：仿真器直接输出 Depth Buffer 和 Optical Flow Buffer 作为监督信号。</li>
+<li><strong>语义分割</strong>：预测像素类别。</li>
+<li><strong>未来预测</strong>：基于当前状态预测未来 3秒的 Ego-motion 或鸟瞰图（BEV）动态。</li>
+<li><strong>逆动力学 (Inverse Dynamics)</strong>：给定 $s_t$ 和 $s_{t+1}$，预测采取了什么动作 $a_t$。</li>
+</ul>
+<hr />
+<h2 id="135-auto-curriculum">13.5 强化学习与自动课程 (Auto-Curriculum)</h2>
+<h3 id="1351-sample-factory-rl">13.5.1 Sample Factory 与高吞吐 RL</h3>
+<p>传统的 Python 多进程（Multiprocessing）在吞吐量上往往受限于 GIL 和进程间通信开销。高性能 RL 仿真管线（如 EnvPool, Sample Factory）通常采用：</p>
+<ul>
+<li><strong>C++ 侧批处理</strong>：在 C++ 层直接并行执行物理步进，将多个环境的状态打包成一个 Tensor，一次性拷贝给 Python/PyTorch。</li>
+<li><strong>GPU 物理模拟</strong>：如 Isaac Gym / Warp，物理计算和渲染都在 GPU 上，数据无需回传 CPU，吞吐量可达每秒数亿步。</li>
+</ul>
+<h3 id="1352-adr-automatic-domain-randomization">13.5.2 自动课程生成 (ADR: Automatic Domain Randomization)</h3>
+<p>随着模型变强，固定难度的环境会导致收益递减。需要设计自增加难度的机制：</p>
+<ol>
+<li><strong>参数化环境</strong>：定义难度空间 $\phi \in \mathbb{R}^N$（摩擦力区间、车流密度、光照强度）。</li>
+<li><strong>成功率反馈</strong>：<ul>
+<li>如果模型在当前难度 $\phi_i$ 的成功率 &gt; 80%，扩大参数范围（增加难度）。</li>
+<li>如果成功率 &lt; 20%，缩小范围（降低难度）。</li>
+</ul>
+</li>
+<li><strong>边界采样</strong>：优先采样那些模型“处于学习边缘”的参数组合。</li>
+</ol>
+<hr />
+<h2 id="136-mlops">13.6 MLOps：持续评测与闭环</h2>
+<h3 id="1361-golden-batch">13.6.1 回归测试与 Golden Batch</h3>
+<p>每次模型代码提交（Commit）或权重更新，CI 系统应自动运行：</p>
+<ul>
+<li><strong>Sanity Check</strong>：空地行驶，检查是否画龙。</li>
+<li><strong>Golden Batch</strong>：一组精心挑选的、必须通过的场景（例如：红灯必须停、有人必须让）。如果这组场景得分下降，禁止上线。</li>
+<li><strong>指标监控</strong>：不仅看总分，要看细分指标：碰撞率、越线率、急刹车频率、舒适度指数。</li>
+</ul>
+<h3 id="1362-data-engine">13.6.2 数据引擎 (Data Engine) 的闭环</h3>
+<p>最理想的线是<strong>主动学习 (Active Learning)</strong> 循环：</p>
+<ol>
+<li><strong>Sim 评估</strong>：在大规模随机场景中跑当前模型。</li>
+<li><strong>困难挖掘 (Hard Mining)</strong>：自动筛选出模型失败（碰撞、超时）或置信度极低（不确定性高）的场景。</li>
+<li><strong>场景变异</strong>：对这些失败场景进行微扰（改变天气、微调干扰车位置），生成更多类似的“困难样本”。</li>
+<li><strong>再训练</strong>：将这些样本加入训练集（Replay Buffer）。</li>
+</ol>
+<p>这个过程将仿真器从“考官”变成了“教练”。</p>
+<hr />
+<h2 id="137">13.7 本章小结</h2>
+<p>本章展示了仿真器如何作为数据工厂运作。关键要点：</p>
+<ol>
+<li><strong>存算分离</strong>：仿真（CPU密集）与训练（GPU密集）应在物理上解耦，通过网络流式传输数据。</li>
+<li><strong>多模态对齐</strong>：VLA 模型要求严格的时间对齐和丰富的语言标注。</li>
+<li><strong>特权信息</strong>：利用仿真器的上帝视角（Teacher-Student）是加速训练的捷径。</li>
+<li><strong>工程化格式</strong>：放弃碎文件，拥抱 WebDataset/HDF5 等流式格式。</li>
+<li><strong>闭环迭代</strong>：通过自动课程和困难样本挖掘，让仿真器主动攻击模型的弱点。</li>
+</ol>
+<hr />
+<h2 id="138">13.8 练习题</h2>
+<h3 id="_1">基础题</h3>
+<ol>
+<li>
+<p><strong>带宽估算</strong>：
+    假设你训练一个端到端模型，输入为 6 个相机（每张 50KB）+ 1 个 LiDAR（100KB），频率 10Hz。你需要维持 Batch Size = 256 的训练速度，假设每个样本在 GPU 上被复用（Replay）4 次。请计算从仿真集群到训练集群所需的最小网络带宽。</p>
+<ul>
+<li><em>Hint</em>: 计算每秒消耗的样本数，再乘以单样本大小。</li>
+</ul>
+</li>
+<li>
+<p><strong>格式设计</strong>：
+    设计一个 JSON Schema，用于描述一个仿真 Episode 的元数据（Metadata），必须包含能复现该场景的所有必要信息。</p>
+<ul>
+<li><em>Hint</em>: 种子、地图ID、天气参数、动态物体列表及其初始状态轨迹。</li>
+</ul>
+</li>
+</ol>
+<h3 id="_2">进阶与思考题</h3>
+<ol start="3">
+<li>
+<p><strong>异步策略修正</strong>：
+    在异步分布式 RL 中，Worker 使用的策略 $\pi_{\text{old}}$ 比 Learner 当前的策略 $\pi_{\text{new}}$ 后了 10 个版本。
+    请查阅 V-Trace (IMPALA) 或 PPO 的 Importance Sampling 公式，解释如何从数学上修正这种分布偏移（Distribution Shift）。如果落后版本过多（比如 1000 版），这种修正还有效吗？为什么？</p>
+</li>
+<li>
+<p><strong>特权蒸馏架构</strong>：
+    设计一个两阶段训练方案。第一阶段，使用拥有全知视角的 Teacher 在复杂的城市场景中学会无碰撞驾驶；第二阶段，训练仅有单目相机的 Student。请问：在第二阶段，除了模仿 Teacher 的动作（Action Cloning），还可以模仿 Teacher 的哪些中间特征（Feature Distillation）来提升效果？</p>
+</li>
+</ol>
+<details>
+<summary>点击查看参考答案</summary>
+<h3 id="_3">参考答案</h3>
+<ol>
+<li>
+<p><strong>带宽估算</strong>
+*   <strong>单样本大小</strong>: $6 \times 50 + 100 = 400 \text{ KB}$。
+*   <strong>训练消耗速度</strong>: 假设一次前向+反向传播耗时 0.5秒（对于大模型），Batch Size 256。则每秒处理 $256 / 0.5 = 512$ 个样本。
+*   <strong>数据需求</strong>: 样本被复用 4 次，明每 4 个训练样本中，只有 1 个需要是新生成的（如果是 On-policy 且不复用，则比例为 1:1）。新数据生成需求 = $512 / 4 = 128 \text{ samples/s}$。
+*   <strong>带宽</strong>: $128 \times 400 \text{ KB/s} = 51,200 \text{ KB/s} \approx 50 \text{ MB/s}$。
+*   <strong>结论</strong>: 50 MB/s 的带宽对于千兆网卡（125 MB/s）是可行的，但如果有 100 个这样的训练任务并行，就需要万兆网络。</p>
+</li>
+<li>
+<p><strong>格式设计 (JSON Schema)</strong></p>
+</li>
+</ol>
+<div class="codehilite"><pre><span></span><code><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;episode_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;uuid-v4&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;sim_version&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;0.9.13&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;map&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Town05&quot;</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;seed&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">424242</span><span class="p">,</span>
+<span class="w">  </span><span class="nt">&quot;weather&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;cloudiness&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">80.0</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;precipitation&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">30.0</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;sun_azimuth&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">45.0</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;ego_spawn_point&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">&quot;x&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;y&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">200</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;yaw&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">90</span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;traffic_manager&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;num_vehicles&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;num_walkers&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;global_speed_factor&quot;</span><span class="p">:</span><span class="w"> </span><span class="mf">0.8</span><span class="p">,</span>
+<span class="w">    </span><span class="nt">&quot;seed&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">1111</span>
+<span class="w">  </span><span class="p">},</span>
+<span class="w">  </span><span class="nt">&quot;scenario_script&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;routes/hard_left_turn.xml&quot;</span><span class="w"> </span><span class="c1">// 可选：指定特定剧本</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<ol start="3">
+<li>
+<p><strong>异步策略修正</strong>
+*   <strong>原理</strong>: 重要性采样（Importance Sampling）。我们需要用权重 $\rho_t = \frac{\pi_{\text{new}}(a_t|s_t)}{\pi_{\text{old}}(a_t|s_t)}$ 来缩放梯度或优势函数（Advantage）。如果 $\pi_{\text{new}}$ 认为该动作概率大，而 $\pi_{\text{old}}$ 认为小，则该样本权重增加，反之减少。V-Trace 进一步对 $\rho_t$ 进行截断（Clipping），防止权重过大导致方差爆炸。
+*   <strong>落后过多的问题</strong>: 如果落后 1000 版，$\pi_{\text{new}}$ 和 $\pi_{\text{old}}$ 的分布可能完全不重叠（Support Mismatch）。此时 $\rho_t$ 要么接近 0，要么爆炸，有效样本量（Effective Sample Size）趋近于 0。修正将失效，甚至导致训练发散。</p>
+</li>
+<li>
+<p><strong>特权蒸馏架构</strong>
+*   <strong>中间特征</strong>:</p>
+<ul>
+<li><strong>BEV 特征图</strong>: Teacher 可以在 BEV 空间编码完美的地图和物体信息。Student 的 CNN/Transformer 中间层应当被强迫去预测这个 BEV 特征（Feature Matching）。</li>
+<li><strong>Value Function (Critic)</strong>: 模仿 Teacher 对当前状态的价值评估 $V(s)$。</li>
+<li><strong>Attention Map</strong>: 模仿 Teacher 关注的区域（例如 Teacher 关注了右侧的行人，Student 也应该关注那里）。</li>
+</ul>
+</li>
+</ol>
+</details>
+<hr />
+<h2 id="139-gotchas">13.9 常见陷阱 (Gotchas)</h2>
+<ol>
+<li>
+<p><strong>确定性的幻觉 (The Illusion of Determinism)</strong></p>
+<ul>
+<li><strong>陷阱</strong>：你以为设置了 <code>seed=42</code>，每次回放（Replay）像素就一定一样。</li>
+<li><strong>现实</strong>：<ul>
+<li>物理引擎（如 PhysX, Bullet）在多线程下通常是非确定性的（浮点数加法顺序不同）。</li>
+<li>GPU 渲染在不同驱动版本或不同型号显卡上，光栅化结果可能有微小差异（1个像素值的抖动）。</li>
+</ul>
+</li>
+<li><strong>后果</strong>：这种微小差异会在长序列中通过蝴蝶效应放大，导致回放轨迹与录制轨迹完全偏离。</li>
+<li><strong>对策</strong>：必须在单线程模式下运行物理，或接受“软同步”（定期强制将物体位置重置为 Log 中的位置）。</li>
+</ul>
+</li>
+<li>
+<p><strong>Gamma 校正与色彩空间</strong></p>
+<ul>
+<li><strong>陷阱</strong>：仿真器渲染通常在线性空间（Linear Space），而屏幕示是 sRGB（经过 Gamma 校正）。很多时候截图看起来很暗，但保存的数据是线性的；或者截图正常，保存的数据被意外做了两次 Gamma 校正。</li>
+<li><strong>调试</strong>：在数据管线中，务必检查 RGB 直方图。如果分布极度偏向暗部，可能是线性空间数据被当做 sRGB 处理了。Sim2Real 时，必须确保仿真相机的 ISP 曲线与真实相机一致。</li>
+</ul>
+</li>
+<li>
+<p><strong>时间戳漂移 (Timestamp Drift)</strong></p>
+<ul>
+<li><strong>陷阱</strong>：依靠 <code>time.time()</code> 记录接收数据的时间。</li>
+<li><strong>现实</strong>：网络延迟和系统调度是波动的。第 1000 帧时，系统时间可能比仿真内部时间（Sim Time）慢了 2秒。</li>
+<li><strong>对策</strong>：永远只信任仿真器返回的 <code>Simulation Timestamp</code>。所有数据对齐、文件命名都应基于 Sim Time，完全忽略物理世界的墙上时间（Wall Clock Time）。</li>
+</ul>
+</li>
+</ol>
+            </article>
+            
+            <nav class="page-nav"><a href="chapter12.html" class="nav-link prev">← 第 12 章 仿真校准、验证与现实对齐 (Simulation Calibration, Verification, and Reality Alignment)</a><a href="chapter14.html" class="nav-link next">第 14 章 综合项目、案例研究与学习路线 →</a></nav>
+        </main>
+    </div>
+</body>
+</html>

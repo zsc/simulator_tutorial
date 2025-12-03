@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <base href="./">
+    <title>第 11 章 学习型 / 可微分仿真器：从显式物理到隐式世界模型</title>
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/highlight.css">
+    <script src="assets/script.js" defer></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$']],
+                displayMath: [['$$', '$$']],
+                processEscapes: false,
+                packages: {'[+]': ['noerrors', 'ams']}
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            },
+            loader: {
+                load: ['[tex]/noerrors', '[tex]/ams']
+            }
+        };
+    </script>
+</head>
+<body>
+    <div class="container">
+        <nav id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h3>目录</h3>
+                <button id="sidebar-toggle" class="sidebar-toggle">
+                    <span></span>
+                    <span></span>
+                    <span></span>
+                </button>
+            </div>
+            <div class="sidebar-search">
+                <input type="text" id="sidebar-search-input" placeholder="搜索..." autocomplete="off">
+            </div>
+            <div id="tree-container">
+                <nav class="tree-nav" role="tree">
+                    <div class="tree-item " >
+                        <a href="index.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">自动驾驶与具身智能仿真器教程（Markdown 版）</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter1.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 1 章 导论与整体结构</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter2.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 2 章 自动驾驶与具身智能仿真的发展脉络与世代划分</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter3.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 3 章 连续世界与动力学建模基础</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter4.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 4 章 多体系统、混沌与统计化仿真思想</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter5.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 5 章 场景、传感器与数据管线：以视觉为中心</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter6.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 6 章：从 CARLA 出发的城市级仿真器设计</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter7.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 7 章 多仿真器时代：从游戏引擎到数据回放与通用物理引擎</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter8.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">[第 8 章 神经渲染仿真：从 NeRF 到混合管线](chapter8.md)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter9.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">[第 9 章] 基于 3D Gaussian Splatting (3DGS) 的高保真仿真器</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter10.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 10 章 面向端到端 / VLA 模型的训练与评估仿真设计</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item active" >
+                        <a href="chapter11.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 11 章 学习型 / 可微分仿真器：从显式物理到隐式世界模型</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter12.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 12 章 仿真校准、验证与现实对齐 (Simulation Calibration, Verification, and Reality Alignment)</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter13.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 13 章 工程化训练管线与大规模基础模型</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="chapter14.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">第 14 章 综合项目、案例研究与学习路线</span>
+                        </a>
+                    </div>
+                
+                    <div class="tree-item " >
+                        <a href="CLAUDE.html" class="tree-link">
+                            <span class="tree-icon">📄</span>
+                            <span class="tree-title">Untitled</span>
+                        </a>
+                    </div>
+                </nav>
+            </div>
+        </nav>
+        
+        <main class="content">
+            <article>
+                <h1 id="11">第 11 章 学习型 / 可微分仿真器：从显式物理到隐式世界模型</h1>
+<h2 id="111">11.1 开篇与学习目标</h2>
+<p>在传统自动驾驶和机器人仿真中，物理引擎（Physics Engine）通常扮演着“预言家”的角色：给定当前状态和控制输入，它告诉我们下一刻会发生什么。然而，这种预言通常是<strong>单向</strong>的——我们无法询问引擎：“如果我希望下一刻车辆向左偏移 10 厘米，我的方向盘应该转动多少度？”</p>
+<p>为了回答这个问题，传统方法依赖于<strong>无导数优化</strong>（如 PID 控制的参数整定、强化学习中的 REINFORCE 算法），这些方法将仿真器视为黑盒，通过大量的试错采样来估计梯度。这种方法效率低下，且方差极大。</p>
+<p><strong>可微分仿真（Differentiable Simulation）</strong>的出引发了一场范式转移。它将整个物理演化过程构建为一个巨大的、动态的<strong>计算图（Computational Graph）</strong>。在这个图中，梯度（Gradient）不仅可以像深度学习中那样在层与层之间传播，更可以在<strong>时间轴</strong>上自由流动。</p>
+<p><strong>本章学习目标：</strong></p>
+<ol>
+<li><strong>从黑盒到白盒</strong>：理解如何将数值积分器转化为可微算子，掌握<strong>自动微分（AutoGrad）</strong>在物理方程中的应用。</li>
+<li><strong>处理不连续性</strong>：深入理解接触（Contact）和碰撞带来的梯度消失/爆炸问题，学习<strong>软化（Smoothing）</strong>与<strong>LCP 可微化</strong>技术。</li>
+<li><strong>隐式世界模型</strong>：掌握从显式物理方程向<strong>Dreamer</strong>等潜空间（Latent Space）动力学模型的跨越。</li>
+<li><strong>混沌与梯度的博弈</strong>：结合第 4 章的混沌理论，分析为何长时程（Long-horizon）的可微优化极其困难，以及如何利用<strong>伴随方法（Adjoint Method）</strong>和<strong>残差物理（Residual Physics）</strong>来缓解这一问题。</li>
+</ol>
+<hr />
+<h2 id="112">11.2 为什么我们需要可微性？</h2>
+<h3 id="1121-vs">11.2.1 解析梯度 vs. 蒙特卡洛梯度</h3>
+<p>在强化学习（RL）中，我们试图最大化期望回报 $J(\theta) = \mathbb{E}_{\tau \sim \pi_\theta}[R(\tau)]$。</p>
+<ul>
+<li><strong>传统 RL (REINFORCE)</strong> 利用对数导数技巧：$\nabla_\theta J \approx \frac{1}{N} \sum (R - b) \nabla_\theta \log \pi_\theta$。这本质上是在“猜”方向，需要数百万次采样才能收敛。</li>
+<li><strong>可微物理</strong> 利用链式法则：$\nabla_\theta J = \sum_t \frac{\partial R}{\partial s_t} \frac{\partial s_t}{\partial s_{t-1}} \dots \frac{\partial s_1}{\partial a_0} \frac{\partial a_0}{\partial \theta}$。这是一个<strong>解析解</strong>（Analytic Solution），一次前向-反向传播即可获得精确的上升方向。</li>
+</ul>
+<h3 id="1122">11.2.2 仿真器的三种形态</h3>
+<p>我们根据“可微性”与“模型透明度”将仿真器分为三代：</p>
+<p>| 类型 | 代表系统 | 物理模型 | 参数化 | 梯度传播 |</p>
+<table>
+<thead>
+<tr>
+<th style="text-align: left;">类型</th>
+<th style="text-align: left;">代表系统</th>
+<th style="text-align: left;">物理模型</th>
+<th style="text-align: left;">参数化</th>
+<th style="text-align: left;">梯度传播</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align: left;"><strong>黑盒仿真</strong></td>
+<td style="text-align: left;">Bullet, ODE, PhysX</td>
+<td style="text-align: left;">式牛顿/拉格朗日</td>
+<td style="text-align: left;">手动调节 (xml)</td>
+<td style="text-align: left;">不支持 (需数值差分)</td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>可微物理 (White Box)</strong></td>
+<td style="text-align: left;">DiffTaichi, Brax, Dojo</td>
+<td style="text-align: left;">显式可微代码</td>
+<td style="text-align: left;">可学习参数</td>
+<td style="text-align: left;"><strong>支持 (通过物理方程)</strong></td>
+</tr>
+<tr>
+<td style="text-align: left;"><strong>可学习/隐式仿真 (Gray Box)</strong></td>
+<td style="text-align: left;">Dreamer, MuZero</td>
+<td style="text-align: left;">神经网络拟合 ($s' = NN(s,a)$)</td>
+<td style="text-align: left;">权重 $\theta$</td>
+<td style="text-align: left;"><strong>支持 (通过神经网络)</strong></td>
+</tr>
+</tbody>
+</table>
+<p>本章将重点讨论后两者。</p>
+<hr />
+<h2 id="113-differentiable-physics">11.3 可微分物理 (Differentiable Physics)：显式方法的改造</h2>
+<p>如果我们能用 PyTorch 或 JAX 写出一个物理引擎，它是不是天然就可微了？答案是：<strong>是，也不是</strong>。</p>
+<h3 id="1131">11.3.1 积分器的可微化</h3>
+<p>对于光滑的力场（如弹簧、重力、空气阻力），数值积分过程是完全可微的。
+以<strong>半隐式欧拉（Semi-implicit Euler）</strong>为例，计算图如下：</p>
+<p>$$
+\begin{aligned}
+v_{t+1} &amp;= v_t + \Delta t \cdot M^{-1} \cdot (F_{ext} + F_{control}(u_t) - F_{drag}(v_t)) \\
+x_{t+1} &amp;= x_t + \Delta t \cdot v_{t+1}
+\end{aligned}
+$$</p>
+<p>在计算图中，若我们定义 Loss $L = ||x_T - x_{target}||^2$，则 $\frac{\partial L}{\partial u_t}$ 可以通过自动微分框架自动求得。这使得我们可以直接通过梯度下降优化控制序列 $u_0, \dots, u_T$。</p>
+<h3 id="1132-hard-contact">11.3.2 最大的敌人：硬接触 (Hard Contact)</h3>
+<p>我们在第 3 章讨论了碰撞检测与响应。物理世界中的“碰撞”通常被建模为不等式约束：$d(x) \ge 0$。
+当物体发生刚性碰撞时，接触力 $f_c$ 与距离 $d$ 的关系是<strong>非光滑</strong>甚至<strong>非连续</strong>的：</p>
+<ul>
+<li>若 $d &gt; 0$，则 $f_c = 0$。</li>
+<li>若 $d = 0$，则 $f_c &gt; 0$（且通常是瞬间冲量）。</li>
+</ul>
+<p>这种<strong>互补松弛性 (Complementarity)</strong> 导致了梯度的灾难：</p>
+<ol>
+<li><strong>零梯度</strong>：当物体未接触时，改变一点点位置不会产生力，梯度为 0。优化器不知道“要产生力必须先移动物体直到接触”。</li>
+<li><strong>无穷梯度/梯度跳变</strong>：接触瞬间，物理量的导数发生阶跃。</li>
+</ol>
+<p><strong>解决方案 A：软化 (Smoothing / Soft Potentials)</strong>
+放弃“刚体”假设，认为所有物体周围都有一层“力场”。
+$$ F_{contact}(d) = k \cdot \text{Sigmoid}(-\alpha \cdot (d - \delta)) \cdot (d - \delta)^2 $$
+或者简单的罚函数法。这样梯度变得连续，但代价是物理真实感下降（物体会“软绵绵”地穿模）。</p>
+<p><strong>解决方案 B：可微 LCP (Differentiable LCP)</strong>
+刚体接触通常求解线性互补问题 (LCP)。我们可以利用<strong>隐函数定理 (Implicit Function Theorem)</strong> 对 LCP 的解进行求导，而不需要展开 LCP 求解器的内部迭代循环。
+$$ \text{Find } z \text{ s.t. } Az + b = w, \quad z \ge 0, w \ge 0, z^T w = 0 $$
+通过对平衡点处的方程求微分，可以解析地得到 $\frac{\partial z}{\partial b}$。这被 DiffTaichi 和 Dojo 等引擎采用，精度更高，但计算成本大。</p>
+<hr />
+<h2 id="114">11.4 学习型仿真：系统辨识与残差物理</h2>
+<p>现实世界极其复杂，显式方程（$F=ma$）往往只能描述 90% 的行为。剩下的 10%（如复杂的非线性摩擦、轮胎形变、风阻湍流）很写出解析式。</p>
+<h3 id="1141-system-id">11.4.1 系统辨识 (System ID) 作为梯度下降</h3>
+<p>在可微仿真中，我们将物理参数 $\mu$（质量、摩擦系数、电机常数）设为可学习变量（<code>requires_grad=True</code>）。
+给定真实轨迹 $\tau_{real}$，我们通过最小化重投影误差（Reprojection Error）来自动标定仿真器：
+$$ \mu^* = \arg\min_\mu \sum_{t} || \text{Sim}(s_t, a_t; \mu) - s_{t+1}^{real} ||^2 $$
+这比传统的手工调参或遗传算法快得多。</p>
+<h3 id="1142-residual-physics">11.4.2 残差物理 (Residual Physics)</h3>
+<p>当 $F=ma$ 无论怎么调参都拟合不准时（模型偏差），我们引入神经网络来学习<strong>残差项</strong>。</p>
+<div class="codehilite"><pre><span></span><code><span class="w">      </span><span class="n">Input</span><span class="w"> </span><span class="p">(</span><span class="n">s_t</span><span class="p">,</span><span class="w"> </span><span class="n">a_t</span><span class="p">)</span>
+<span class="w">         </span><span class="o">|</span><span class="w">      </span><span class="o">|</span>
+<span class="w">         </span><span class="o">|</span><span class="w">      </span><span class="o">+-------------------------+</span>
+
+<span class="w">         </span><span class="o">|</span><span class="w">      </span><span class="o">+-------------------------+</span>
+<span class="w">         </span><span class="o">|</span><span class="w">      </span><span class="o">|</span><span class="w">                         </span><span class="o">|</span>
+
+<span class="w">         </span><span class="n">v</span><span class="w">      </span><span class="n">v</span><span class="w">                         </span><span class="n">v</span>
+<span class="w">    </span><span class="o">+-----------------+</span><span class="w">           </span><span class="o">+-----------------+</span>
+<span class="w">    </span><span class="o">|</span><span class="w"> </span><span class="n">Explicit</span><span class="w"> </span><span class="n">Physics</span><span class="o">|</span><span class="w">           </span><span class="o">|</span><span class="w"> </span><span class="n">Neural</span><span class="w"> </span><span class="n">Network</span><span class="w">  </span><span class="o">|</span>
+<span class="w">    </span><span class="o">|</span><span class="w"> </span><span class="p">(</span><span class="n">Rigid</span><span class="w"> </span><span class="n">Body</span><span class="p">)</span><span class="w">    </span><span class="o">|</span><span class="w">           </span><span class="o">|</span><span class="w"> </span><span class="p">(</span><span class="n">Residual</span><span class="p">)</span><span class="w">      </span><span class="o">|</span>
+<span class="w">    </span><span class="o">+-----------------+</span><span class="w">           </span><span class="o">+-----------------+</span>
+<span class="w">         </span><span class="o">|</span><span class="w"> </span><span class="n">f_phys</span><span class="w">                      </span><span class="o">|</span><span class="w"> </span><span class="n">f_net</span>
+
+<span class="w">         </span><span class="o">|</span><span class="w"> </span><span class="n">f_phys</span><span class="w">                      </span><span class="o">|</span><span class="w"> </span><span class="n">f_net</span>
+<span class="w">         </span><span class="o">|</span><span class="w">                             </span><span class="o">|</span>
+
+<span class="w">         </span><span class="o">+-------------&gt;</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="o">&lt;-----------+</span>
+<span class="w">                         </span><span class="o">|</span>
+<span class="w">                         </span><span class="n">v</span>
+<span class="w">                </span><span class="n">Next</span><span class="w"> </span><span class="n">State</span><span class="w"> </span><span class="p">(</span><span class="n">s_</span><span class="p">{</span><span class="n">t</span><span class="o">+</span><span class="mi">1</span><span class="p">})</span>
+</code></pre></div>
+
+<p>公式化表示：
+$$ s_{t+1} = \underbrace{\int f_{phys}(s_t, a_t) dt}_{\text{先验知识，保证可解释性}} + \underbrace{NN_\theta(s_t, a_t)}_{\text{数据驱动，修正非线性误差}} $$</p>
+<ul>
+<li><strong>优点</strong>：<ul>
+<li><strong>外推性 (Extrapolation)</strong>：因为包含物理核心，即使到了训练数据之外的区域，物体至少遵循牛顿定律，不会像纯神经网络那样产生荒谬的预测。</li>
+<li><strong>数据效率</strong>：神经网络只需要学习“误差”，不需要从头学习“重力”。</li>
+</ul>
+</li>
+</ul>
+<hr />
+<h2 id="115-dreamer">11.5 隐式世界模型：Dreamer 与潜空间动力学</h2>
+<p>在端到端自动驾驶中，输入是高维图像，状态空间极其巨大。直接对像素进行物理建模（比如模拟每一个光子的渲染）是不现实的。
+<strong>世界模（World Models）</strong>的核心思想是：<strong>不在像素空间模拟，而在特征（潜）空间模拟。</strong></p>
+<h3 id="1151-dreamer">11.5.1 Dreamer 架构解析</h3>
+<p>Dreamer (v1/v2/v3) 系列通过以下三个组件构建隐式仿真器：</p>
+<ol>
+<li><strong>编码器 (Encoder)</strong>：$z_t = E(o_t)$。将图像 $o_t$ 压缩为潜状态 $z_t$。</li>
+<li><strong>动力学模型 (RSSM)</strong>：<ul>
+<li><strong>确定性路径 (RNN)</strong>：$h_t = f(h_{t-1}, z_{t-1}, a_{t-1})$。记忆历史信息。</li>
+<li><strong>随机路径 (State Prior)</strong>：$\hat{z}_t \sim P(z_t | h_t)$。预测未来的潜状态分布。</li>
+</ul>
+</li>
+<li><strong>解码器 (Decoder)</strong>：$\hat{o}_t = D(h_t, z_t)$。从潜状态重建图像（用于训练时提供监督信号）。</li>
+</ol>
+<h3 id="1152">11.5.2 在“梦”中学习策略</h3>
+<p>一旦 RSSM 训练完毕，它就是一个<strong>完全可微的潜空间仿真器</strong>。</p>
+<ul>
+<li><strong>Rollout</strong>：Agent 可以在不与真实环境交互的情况下，在 RSSM 中“想象”未来的轨迹。</li>
+<li><strong>优化</strong>：因为 $z_{t+1}$ 对 $a_t$ 可微，我们可以直接计算策略梯度 $\nabla_\phi V(z)$，反向传播给 Actor 网络。</li>
+</ul>
+<p>这解决了传统仿真器“图像渲染不可微”的问题——在潜空间，一切皆连续。</p>
+<hr />
+<h2 id="116">11.6 计算挑战：记忆、时间与混沌</h2>
+<p>可微仿真听起来很美好，但在工程落地时面临三大挑战。</p>
+<h3 id="1161-adjoint-method">11.6.1 显存爆炸与伴随方法 (Adjoint Method)</h3>
+<p>如果在 PyTorch 中直接展开（Unroll）一个 1000 步的物理过程，需要存储 1000 份中间状态图以供反向传播，显存消耗为 $O(T)$。
+<strong>Neural ODE / Adjoint Method</strong> 提供了一种 $O(1)$ 显存的技巧：</p>
+<ul>
+<li><strong>前向</strong>：正常积分求解 $s_0 \to s_T$。</li>
+<li><strong>反向</strong>：不使用保存的图，而是解一个<strong>逆向微分方程</strong>。从 $s_T$ 出发，将时间倒流回 $s_0$，同时求解一个辅助的“伴随状态” $\lambda(t)$ 来累积梯度。</li>
+<li><strong>代价</strong>：需要求解两次微分方程（时间换空间），且逆向积分在数值上可能不稳定。</li>
+</ul>
+<h3 id="1162-chaos">11.6.2 混沌与蝴蝶效应 (Chaos)</h3>
+<p>第 4 章提到，动力系统往往具有的 Lyapunov 指数。
+$$ || \frac{\partial s_T}{\partial s_0} || \approx e^{\lambda T} $$
+这意味着梯度随着时间 $T$ 指数级增长（爆炸）或震荡。</p>
+<ul>
+<li><strong>直观理解</strong>：在复杂的交通流或多体碰撞中，初始位置偏离 1mm，10 秒后可能导致是否发生车祸的截然不同的结果。这种剧烈的非凸性使得直接对长时程 Loss 求导变得毫无意义——梯度指向的方向只在极小的局部有效。</li>
+<li><strong>Gotcha</strong>：不要试图在可微仿真中直接优化超过几秒的长序列。通常采用 <strong>Truncated BPTT</strong>（每隔 k 步截断梯度）或 <strong>Curriculum Learning</strong>（从短序列开始训练）。</li>
+</ul>
+<h3 id="1163-shattered-gradients">11.6.3 梯度破碎 (Shattered Gradients)</h3>
+<p>在许多接触密集的场景中，Loss Landscape 看起来像是一堆破碎的镜子。每一个接触事件都会引入一个不连续点。虽然我们有“软接触”等技巧，但如果网络层数过深、步数过多，梯度仍会充满噪声。</p>
+<hr />
+<h2 id="117">11.7 本章小结</h2>
+<ol>
+<li><strong>可微分仿真</strong>赋予了物理引擎“反省”的能力，使我们能解析地计算 $\frac{\partial \text{State}}{\partial \text{Parameter}}$。</li>
+<li><strong>显式可微物理</strong>通过改写积分器和碰撞处理（软化/LCP）实现，适用于系统辨识和短时程控制。</li>
+<li><strong>隐式世界模型（Dreamer）</strong>避开了复杂的像素物理，在潜空间构建可微的动力学，是端到端具身智能的核心技术。</li>
+<li><strong>工程限制</strong>：必须警惕硬接触导致的梯度消失，以及混沌系统导致的长时程梯度爆炸。混合使用残差物理和传统 RL 往往是最佳实践。</li>
+</ol>
+<hr />
+<h2 id="118">11.8 练习题</h2>
+<h3 id="_1">基础题</h3>
+<ol>
+<li><strong>可微积分器推导 (Pen &amp; Paper)</strong>
+考虑阻尼谐振子系统：
+$$ \dot{x} = v, \quad \dot{v} = -kx - cv $$
+使用半隐式 Euler 方法离散化（步长 $\Delta t$）。
+<strong>问题</strong>：假设 Loss 函数为 $L = \frac{1}{2} x_1^2$（仅考虑一步后的位置）。
+请推导梯度 $\frac{\partial L}{\partial k}$ 和 $\frac{\partial L}{\partial c}$ 的解析表达式设初始状态为 $(x_0, v_0)$。</li>
+</ol>
+<details>
+<summary>点击查看提示</summary>
+<p>Hint:</p>
+<ol>
+<li>写出 $v_1$ 和 $x_1$ 关于 $x_0, v_0, k, c$ 的表达式。</li>
+<li>
+<p>半隐式 Euler 先更新速度，再用新速度更新位置：
+   $v_1 = v_0 + \Delta t (-k x_0 - c v_0)$
+   $x_1 = x_0 + \Delta t v_1$</p>
+</li>
+<li>
+<p>应用链式法则：$\frac{\partial L}{\partial k} = \frac{\partial L}{\partial x_1} \frac{\partial x_1}{\partial v_1} \frac{\partial v_1}{\partial k}$。</p>
+</li>
+</ol>
+</details>
+<details>
+<summary>点击查看参考答案</summary>
+<p><strong>推导过程：</strong></p>
+<ol>
+<li>
+<p><strong>离散化方程</strong>：
+$$ v_1 = v_0 - \Delta t \cdot k \cdot x_0 - \Delta t \cdot c \cdot v_0 $$
+    $$ x_1 = x_0 + \Delta t \cdot v_1 $$
+    $$ \Rightarrow x_1 = x_0 + \Delta t (v_0 - \Delta t k x_0 - \Delta t c v_0) $$</p>
+</li>
+<li>
+<p><strong>求偏导</strong>：
+    我们需要计算 $\frac{\partial L}{\partial k} = \frac{\partial L}{\partial x_1} \cdot \frac{\partial x_1}{\partial k}$。</p>
+<ul>
+<li>$\frac{\partial L}{\partial x_1} = x_1$</li>
+<li>$\frac{\partial x_1}{\partial k} = \Delta t \cdot \frac{\partial v_1}{\partial k} = \Delta t \cdot (-\Delta t x_0) = -(\Delta t)^2 x_0$</li>
+</ul>
+</li>
+<li>
+<p><strong>组合</strong>：
+$$ \frac{\partial L}{\partial k} = x_1 \cdot [-(\Delta t)^2 x_0] $$
+    $$ \frac{\partial L}{\partial c} = x_1 \cdot \frac{\partial x_1}{\partial c} = x_1 \cdot [\Delta t \cdot (-\Delta t v_0)] = -x_1 (\Delta t)^2 v_0 $$
+<strong>物理意义</strong>：增加刚度 $k$，会产生更大的负向力，使 $v_1$ 减小，进而使 $x_1$ 减小。梯度的符号正确反映了这一趋势。</p>
+</li>
+</ol>
+</details>
+<ol start="2">
+<li><strong>隐式与显式的选择</strong>
+场景 A：你需要控制一个复杂的四足机器人，其腿部由液压杆驱动，你需要精确计算液压杆的控制力矩以保持平衡。
+场景 B：你需要训练一个自动驾驶端到端模型，输入是摄像头图像，输出是方向盘转角。
+<strong>问题</strong>：你会分别为这两个场景选择“显式可微物理”还是“隐式世界模型”？为什么？</li>
+</ol>
+<details>
+<summary>点击查看参考答案</summary>
+<ul>
+<li><strong>场景 A：显式可微物理 (DiffPhy)</strong>。因为我们需要精确的力学约束和运动学链（Kinematic Chain）知识。机器人的几何结构和物理方程是已知的，显式模型可以保证控制指令符合物理限制，且具有很好的可解释性。</li>
+<li><strong>场景 B：隐式世界模型 (Latent World Model)</strong>。因为视觉输入维度极高，且我们难以写出“像素随方向盘变化”的显式方程（这涉及渲染方程、光照、遮挡）。潜空间模型能有效压缩视觉信息，学习“视觉表征”的动力学，更适合端到端任务。</li>
+</ul>
+</details>
+<hr />
+<h3 id="_2">挑战题</h3>
+<ol start="3">
+<li><strong>对抗性场景生成的设计 (Conceptual Design)</strong>
+你需要评估一套自动驾驶规划算法的安全性。你想利用可微仿真生成一个“即使规划器做出反应，也难以避免碰撞”的边缘场景（Corner Case）。
+<strong>已知</strong>：</li>
+</ol>
+<ul>
+<li>自车（Ego）策略 $\pi_{ego}$ 是固定的（不可微黑盒）。</li>
+<li>环境仿真器 $Sim(s, a_{npc})$ 是可微分的。</li>
+<li>NPC 车辆的行为由一串制输入 $u_{npc} = \{u_0, \dots, u_T\}$ 决定。
+<strong>问题</strong>：</li>
+</ul>
+<ol>
+<li>写出一个 Loss 函数，不仅能导致碰撞，还要保证 NPC 的行为看起来像“正常驾驶”（而不是像导弹一样直接撞过来）。</li>
+<li>如何处理 $\pi_{ego}$ 不可微的问题？</li>
+</ol>
+<details>
+<summary>点击查看提示</summary>
+<p>Hint:</p>
+<ol>
+<li>正常驾驶意味着加速度、加加速度（Jerk）和转向率要小。</li>
+<li>既然 $\pi_{ego}$ 不可微，是否可以用一个代理模型（Surrogate Model）或者零阶优化（Zero-order Optimization）？</li>
+</ol>
+</details>
+<details>
+<summary>点击查看参考答案</summary>
+<p><strong>1. Loss 函数设计</strong>：
+$$ L(u_{npc}) = \underbrace{- \min_t ||p_{ego}(t) - p_{npc}(t)||^2}_{\text{碰撞奖励(最小化距离)}} + \lambda_1 \underbrace{\sum ||u_{npc}||^2}_{\text{控制能量最小}} + \lambda_2 \underbrace{\sum ||\dot{u}_{npc}||^2}_{\text{平滑性(Jerk)}} + \lambda_3 \underbrace{I_{road}(p_{npc})}_{\text{道路约束}} $$</p>
+<ul>
+<li>第一项鼓励碰撞。</li>
+<li>后三项作为正则化，约束 NPC 不做剧烈机动，必须在车道内行驶。</li>
+</ul>
+<p><strong>2. 处理不可微的 Ego 策略</strong>：
+由于 Ego 是黑盒，我们无法通过 $\pi_{ego}$ 反向传播梯度。解决方案：</p>
+<ul>
+<li><strong>方案 A（常用）</strong>：将 Ego 视为环境的一部分，只对 NPC 轨迹求导。假设 Ego 在短时间内保持匀速或简单的跟驰模型（这是一种近似）。</li>
+<li><strong>方案 B（蒸馏）</strong>：先训练一个可微的神经网络 $\hat{\pi}_{ego}$ 来模仿黑盒 $\pi_{ego}$ 的行为，然后在生成对抗样本时使用 $\hat{\pi}_{ego}$ 进行梯度回传。</li>
+</ul>
+</details>
+<ol start="4">
+<li>
+<p><strong>思考题：马尔可夫性与潜空间的“容量”</strong>
+Dreamer 假设潜状态 $z_t$ 包含了预测未来所需的所有信息（马尔可夫性）。
+如果一个路口的红绿灯每 60 秒变一次，而你的视觉输入只能看到当前时刻的红绿灯状态（无法知道它已经亮了多久）。
+<strong>问题</strong>：</p>
+</li>
+<li>
+<p>如果直接用 $z_{t+1} \sim P(z_{t+1}|z_t)$ 建模，会有什么问题？</p>
+</li>
+<li>Dreamer 实际上使用了 RNN ($h_t$)。这如何解决上述问题？这对于可微梯度的传播有什么深层含义？</li>
+</ol>
+<details>
+<summary>点击查看参考答案</summary>
+<p><strong>1. 问题</strong>：
+这是一个<strong>部分可观测马尔可夫决策过程 (POMDP)</strong>。仅凭当前的观测 $o_t$（红灯亮）无法推断它是刚亮还是快灭了。如果强行用 Markov 模型拟合，模型会预测出一个“平均”概率（例如下一秒灭灯概率恒为 1/60），导致预测误差巨大且模糊。</p>
+<p><strong>2. RNN 的作用</strong>：
+RNN 的隐状态 $h_t$ 充当了<strong>记忆（Memory）</strong>。它理论上可以通过积分历史信息（比如“计数”红灯亮了多少帧），将 POMDP 还原为 MDP。
+$$ h_t = f(h_{t-1}, z_t, a_t) $$
+$h_t$ 实际上编码了 $(o_0, \dots, o_t)$ 的所有历史。</p>
+<p><strong>3. 对梯度的深层含义</strong>：
+这意味着梯度 $\frac{\partial L}{\partial h_t}$ 不仅影响当前时刻，还会通过 $h_t \to h_{t-1} \to \dots$ 一路回传到序列开始。这使得模型能够学习到“时相关性”。但也正是因为这种长时程依赖，导致了<strong>梯度消失/爆炸</strong>的风险增加，需要截断反向传播（TBPTT）等技术来稳定训练。</p>
+</details>
+<hr />
+<h2 id="119-gotchas">11.9 常见陷阱 (Gotchas)</h2>
+<ol>
+<li>
+<p><strong>刚性与步长的矛盾 (Stiffness vs. Step Size)</strong></p>
+<ul>
+<li><strong>现象</strong>：为了模拟真实的车辆悬挂，你把弹簧系数 $k$ 设得很大。结果训练时梯度全是 <code>NaN</code>。</li>
+<li><strong>原因</strong>：刚性系统（Stiff System）需要极小的时间步长 $\Delta t$ 才能稳定。若 $\Delta t$ 过大，显式积分会发散，导致数值溢出。</li>
+<li><strong>对策</strong>：使用隐式积分器，或者在 Loss 中惩罚过大的力，或者对物理参数进行归一化。</li>
+</ul>
+</li>
+<li>
+<p><strong>局部极小值 (Local Minima)</strong></p>
+<ul>
+<li><strong>现象</strong>：试图优化一条绕开障碍物的轨迹，但梯度一直把你推向障碍物（试图穿墙），卡在死胡同。</li>
+<li><strong>原因</strong>：穿墙往往是数学上减少 Loss（距离目标更近）的“捷径”，而绕路需要先增加 Loss。梯度下降是贪婪的。</li>
+<li><strong>对策</strong>：不要完全依赖梯度。结合随机采样（如 MPPI）提供初始猜测，或者使用<strong>多初值优化</strong>。</li>
+</ul>
+</li>
+<li>
+<p><strong>Sim2Real 的“作弊”</strong></p>
+<ul>
+<li><strong>现象</strong>：你让神经网络学习残差力来修补仿真误差。结果训练集 Loss 极低，真车测试一塌糊涂。</li>
+<li><strong>原因</strong>：残差网络过拟合了，它可能学到了“只要根据当前位置 $x$，就加一个特定的力 $F$”，而不是学到了背后的空气动力学原理。这变成了“死记硬背”轨迹。</li>
+<li><strong>对策</strong>：<strong>域随机化 (Domain Randomization)</strong>。在训练残差网络时，随机改变标称物理参数（如质量、摩擦），强迫残差网络去适应动态变化，而不是记忆特定轨迹。</li>
+</ul>
+</li>
+</ol>
+            </article>
+            
+            <nav class="page-nav"><a href="chapter10.html" class="nav-link prev">← 第 10 章 面向端到端 / VLA 模型的训练与评估仿真设计</a><a href="chapter12.html" class="nav-link next">第 12 章 仿真校准、验证与现实对齐 (Simulation Calibration, Verification, and Reality Alignment) →</a></nav>
+        </main>
+    </div>
+</body>
+</html>
